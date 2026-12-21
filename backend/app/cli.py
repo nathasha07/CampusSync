@@ -1,0 +1,56 @@
+"""Flask CLI commands for initial database bootstrapping without public signup."""
+
+import click
+from flask import Flask
+from sqlalchemy import func
+
+from app.extensions import db
+from app.models.user import SystemRole, User, UserProfile
+from app.utils.audit import record_audit_log
+from app.utils.security import hash_password, validate_password_strength
+
+
+def register_cli_commands(app: Flask) -> None:
+    """Attach administrative CLI commands to the Flask app."""
+
+    @app.cli.command("seed-admin")
+    @click.option("--email", prompt="Administrator institutional email")
+    @click.option("--name", prompt="Administrator full name")
+    @click.option(
+        "--password",
+        prompt=True,
+        hide_input=True,
+        confirmation_prompt=True,
+        help="Initial administrator password.",
+    )
+    def seed_admin_command(email: str, name: str, password: str) -> None:
+        """Create an initial ADMINISTRATOR account securely from the terminal."""
+        normalized_email = email.strip().lower()
+        existing = User.query.filter(func.lower(User.email) == normalized_email).first()
+        if existing is not None:
+            raise click.ClickException(f"User '{normalized_email}' already exists.")
+
+        errors = validate_password_strength(password)
+        if errors:
+            raise click.ClickException(" ".join(errors))
+
+        user = User(
+            email=normalized_email,
+            password_hash=hash_password(password),
+            role=SystemRole.ADMINISTRATOR,
+            is_active=True,
+            must_change_password=False,
+        )
+        db.session.add(user)
+        db.session.flush()
+
+        profile = UserProfile(user_id=user.id, full_name=name.strip())
+        db.session.add(profile)
+        record_audit_log(
+            action="ADMIN_SEEDED",
+            actor_user_id=user.id,
+            entity_type="user",
+            entity_id=user.id,
+        )
+        db.session.commit()
+        click.echo(f"Created ADMINISTRATOR account: {normalized_email} (id={user.id})")
