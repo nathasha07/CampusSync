@@ -337,10 +337,22 @@ def validate_import_rows(
     existing_dept_names = {
         row[0].lower() for row in db.session.query(Department.name).all() if row[0]
     }
+    existing_hod_dept_ids = {
+        row[0]
+        for row in db.session.query(FacultyProfile.department_id)
+        .join(User, FacultyProfile.user_id == User.id)
+        .filter(
+            User.is_active.is_(True),
+            User.role == SystemRole.FACULTY,
+            FacultyProfile.designation == FacultyDesignation.HOD,
+        )
+        .all()
+    }
 
     seen_emails: dict[str, int] = {}
     seen_ids: dict[str, int] = {}
     seen_dept_names: dict[str, int] = {}
+    seen_hod_dept_ids: dict[int, int] = {}
 
     valid_rows: list[dict[str, Any]] = []
     invalid_rows: list[dict[str, Any]] = []
@@ -472,12 +484,23 @@ def validate_import_rows(
                 errors.append(
                     f"Invalid designation '{extracted['designation']}'. Must be LECTURER or HOD."
                 )
+            elif desig_raw == "HOD" and dept is not None:
+                if dept.id in existing_hod_dept_ids:
+                    errors.append(
+                        f"Department '{dept.code}' already has an active HOD in database."
+                    )
+                elif dept.id in seen_hod_dept_ids:
+                    errors.append(
+                        f"Duplicate active HOD for department '{dept.code}' in file (first seen at row {seen_hod_dept_ids[dept.id]})."
+                    )
 
             if errors:
                 invalid_rows.append({"row_number": idx, "data": extracted, "errors": errors})
             else:
                 seen_emails[email] = idx
                 seen_ids[faculty_id.lower()] = idx
+                if desig_raw == "HOD" and dept is not None:
+                    seen_hod_dept_ids[dept.id] = idx
                 valid_rows.append(
                     {
                         "row_number": idx,

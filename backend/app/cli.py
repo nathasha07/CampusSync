@@ -6,6 +6,7 @@ from sqlalchemy import func
 
 from app.extensions import db
 from app.models.user import SystemRole, User, UserProfile
+from app.services.service_booking_service import seed_default_services
 from app.utils.audit import record_audit_log
 from app.utils.security import hash_password, validate_password_strength
 
@@ -54,3 +55,9 @@ def register_cli_commands(app: Flask) -> None:
         )
         db.session.commit()
         click.echo(f"Created ADMINISTRATOR account: {normalized_email} (id={user.id})")
+
+    @app.cli.command("seed-services")
+    def seed_services_command() -> None:
+        """Idempotently seed the 13 default Campus Service Booking catalogue items."""
+        created = seed_default_services(commit=True)
+        click.echo(f"Seeded {created} default campus service(s).")

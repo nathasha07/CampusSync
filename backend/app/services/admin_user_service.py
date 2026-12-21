@@ -158,6 +158,33 @@ def search_users(
     }
 
 
+def _ensure_single_active_hod(
+    department_id: int,
+    exclude_user_id: int | None = None,
+) -> None:
+    """Enforce at most one active FACULTY user with HOD designation per department."""
+    query = (
+        FacultyProfile.query.join(User, FacultyProfile.user_id == User.id)
+        .filter(
+            User.is_active.is_(True),
+            User.role == SystemRole.FACULTY,
+            FacultyProfile.department_id == department_id,
+            FacultyProfile.designation == FacultyDesignation.HOD,
+        )
+    )
+    if exclude_user_id is not None:
+        query = query.filter(User.id != exclude_user_id)
+    existing_hod = query.first()
+    if existing_hod is not None:
+        dept = db.session.get(Department, department_id)
+        dept_label = dept.code if dept else f"#{department_id}"
+        raise APIError(
+            f"Department '{dept_label}' already has an active HOD.",
+            status_code=409,
+            code="HOD_ALREADY_EXISTS",
+        )
+
+
 def create_single_user(payload: dict, actor_user_id: int) -> tuple[User, str]:
     """Create a single user account with a secrets-generated temporary password."""
     email = (payload.get("email") or "").strip().lower()
@@ -263,6 +290,8 @@ def create_single_user(payload: dict, actor_user_id: int) -> tuple[User, str]:
                 status_code=409,
                 code="DUPLICATE_ID",
             )
+        if designation == FacultyDesignation.HOD:
+            _ensure_single_active_hod(dept.id)
         db.session.add(
             FacultyProfile(
                 user_id=user.id,
@@ -336,9 +365,11 @@ def update_user_account(user_id: int, payload: dict, actor_user_id: int) -> User
             user.profile.phone = (payload["phone"] or "").strip() or None
 
     if user.faculty_profile:
+        target_designation = user.faculty_profile.designation
+        target_dept_id = user.faculty_profile.department_id
         if "designation" in payload:
             try:
-                user.faculty_profile.designation = FacultyDesignation(
+                target_designation = FacultyDesignation(
                     (payload["designation"] or "").strip().upper()
                 )
             except ValueError as exc:
@@ -351,7 +382,15 @@ def update_user_account(user_id: int, payload: dict, actor_user_id: int) -> User
             dept = db.session.get(Department, int(payload["department_id"]))
             if dept is None:
                 raise APIError("Department not found.", status_code=422, code="VALIDATION_ERROR")
-            user.faculty_profile.department_id = dept.id
+            target_dept_id = dept.id
+        if (
+            user.is_active
+            and user.role == SystemRole.FACULTY
+            and target_designation == FacultyDesignation.HOD
+        ):
+            _ensure_single_active_hod(target_dept_id, exclude_user_id=user.id)
+        user.faculty_profile.designation = target_designation
+        user.faculty_profile.department_id = target_dept_id
 
     if user.student_profile:
         if "semester" in payload:

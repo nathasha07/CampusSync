@@ -7,6 +7,7 @@ import {
   Bell,
   Building2,
   Car,
+  ClipboardCheck,
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
@@ -103,6 +104,10 @@ export function AppLayout({ title, children }: AppLayoutProps) {
             <NavLink to="/complaints" className={navClass} onClick={() => setSidebarOpen(false)}>
               <AlertCircle className="w-4 h-4" />
               Complaints
+            </NavLink>
+            <NavLink to="/services" className={navClass} onClick={() => setSidebarOpen(false)}>
+              <ClipboardCheck className="w-4 h-4" />
+              Service Booking
             </NavLink>
             <NavLink to="/profile" className={navClass} onClick={() => setSidebarOpen(false)}>
               <UserCircle className="w-4 h-4" />

@@ -109,6 +109,45 @@ def save_uploaded_attachment(file_storage: FileStorage, subfolder: str) -> str:
     return stored_name
 
 
+def save_uploaded_pdf(file_storage: FileStorage, subfolder: str) -> tuple[str, str]:
+    """Validate a PDF-only upload (extension, 5 MB limit, %PDF- magic bytes) and store it."""
+    original = secure_filename(file_storage.filename or "") or "request-letter.pdf"
+    _, ext = os.path.splitext(original.lower())
+    if ext != ".pdf":
+        raise APIError(
+            "Only PDF documents are supported for formal request letters.",
+            status_code=400,
+            code="INVALID_FILE_TYPE",
+        )
+
+    data = file_storage.read()
+    if len(data) == 0:
+        raise APIError("Uploaded PDF file is empty.", status_code=400, code="EMPTY_FILE")
+    if len(data) > MAX_ATTACHMENT_BYTES:
+        raise APIError(
+            "PDF size exceeds the 5 MB limit.",
+            status_code=413,
+            code="FILE_TOO_LARGE",
+        )
+
+    if not _matches_attachment_magic_bytes(data[:16], ".pdf"):
+        raise APIError(
+            "File contents do not match a valid PDF document.",
+            status_code=400,
+            code="INVALID_FILE_CONTENT",
+        )
+
+    target_dir = os.path.join(current_app.config["UPLOAD_FOLDER"], subfolder)
+    os.makedirs(target_dir, exist_ok=True)
+
+    stored_name = f"{uuid.uuid4().hex}.pdf"
+    full_path = os.path.join(target_dir, stored_name)
+    with open(full_path, "wb") as f:
+        f.write(data)
+
+    return stored_name, original
+
+
 def delete_uploaded_file(subfolder: str, filename: str | None) -> None:
     """Remove a previously stored file if present."""
     if not filename:

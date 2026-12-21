@@ -25,6 +25,8 @@ from app.models import (
     RideRequest,
     RideRequestStatus,
     RideStatus,
+    ServiceRequest,
+    ServiceRequestStatus,
     StudentProfile,
     SystemRole,
     User,
@@ -93,7 +95,9 @@ def _build_admin_summary() -> dict:
                     ]
                 )
             ).count(),
-            "pending_service_requests": 0,
+            "pending_service_requests": ServiceRequest.query.filter_by(
+                status=ServiceRequestStatus.PENDING
+            ).count(),
             "active_resource_listings": ResourceListing.query.filter_by(
                 status=ResourceStatus.AVAILABLE
             ).count(),
@@ -137,11 +141,22 @@ def _build_faculty_summary(user: User) -> dict:
         "active_rides": Ride.query.filter_by(owner_id=user.id, status=RideStatus.ACTIVE).count(),
     }
     if is_hod:
-        summary["hod_service_requests"] = {
-            "pending": 0,
-            "approved": 0,
-            "rejected": 0,
-        }
+        if dept is not None:
+            hod_query = ServiceRequest.query.filter_by(
+                department_id=dept.id,
+                assigned_hod_user_id=user.id,
+            )
+            summary["hod_service_requests"] = {
+                "pending": hod_query.filter_by(status=ServiceRequestStatus.PENDING).count(),
+                "approved": hod_query.filter_by(status=ServiceRequestStatus.APPROVED).count(),
+                "rejected": hod_query.filter_by(status=ServiceRequestStatus.REJECTED).count(),
+            }
+        else:
+            summary["hod_service_requests"] = {
+                "pending": 0,
+                "approved": 0,
+                "rejected": 0,
+            }
     return summary
 
 
@@ -172,7 +187,9 @@ def _build_student_summary(user: User) -> dict:
                 Complaint.reporter_id == user.id,
                 Complaint.status.notin_([ComplaintStatus.RESOLVED, ComplaintStatus.REJECTED]),
             ).count(),
-            "pending_service_requests": 0,
+            "pending_service_requests": ServiceRequest.query.filter_by(
+                requester_id=user.id, status=ServiceRequestStatus.PENDING
+            ).count(),
             "academic_resources": 0,
         },
     }

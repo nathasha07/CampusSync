@@ -40,6 +40,15 @@ from app.models.resource import (
     ResourceStatus,
 )
 from app.models.ride import GeoRouteCache, Ride, RideRequest, RideRequestStatus, RideStatus
+from app.models.service_booking import (
+    CampusService,
+    DEFAULT_CAMPUS_SERVICES,
+    ServiceCategory,
+    ServiceRequest,
+    ServiceRequestHistory,
+    ServiceRequestItem,
+    ServiceRequestStatus,
+)
 from app.models.user import (
     FacultyDesignation,
     FacultyProfile,
@@ -55,12 +64,14 @@ __all__ = [
     "BulletinRead",
     "BulletinStatus",
     "BulletinType",
+    "CampusService",
     "ClaimStatus",
     "Complaint",
     "ComplaintCategory",
     "ComplaintHistory",
     "ComplaintStatus",
     "CredentialReport",
+    "DEFAULT_CAMPUS_SERVICES",
     "Department",
     "EventDetail",
     "ExchangePreference",
@@ -89,6 +100,11 @@ __all__ = [
     "RideRequest",
     "RideRequestStatus",
     "RideStatus",
+    "ServiceCategory",
+    "ServiceRequest",
+    "ServiceRequestHistory",
+    "ServiceRequestItem",
+    "ServiceRequestStatus",
     "StudentProfile",
     "SystemRole",
     "User",

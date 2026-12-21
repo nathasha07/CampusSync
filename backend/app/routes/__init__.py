@@ -15,6 +15,7 @@ from app.routes.notifications import notifications_bp
 from app.routes.profile import profile_bp
 from app.routes.resources import resources_bp
 from app.routes.rides import rides_bp
+from app.routes.services import services_bp
 
 
 def register_blueprints(app: Flask) -> None:
@@ -29,6 +30,7 @@ def register_blueprints(app: Flask) -> None:
     app.register_blueprint(rides_bp, url_prefix="/api/v1/rides")
     app.register_blueprint(bulletins_bp, url_prefix="/api/v1/bulletins")
     app.register_blueprint(complaints_bp, url_prefix="/api/v1/complaints")
+    app.register_blueprint(services_bp, url_prefix="/api/v1/services")
     app.register_blueprint(notifications_bp, url_prefix="/api/v1/notifications")
     app.register_blueprint(admin_users_bp, url_prefix="/api/v1/admin/users")
     app.register_blueprint(admin_imports_bp, url_prefix="/api/v1/admin/imports")

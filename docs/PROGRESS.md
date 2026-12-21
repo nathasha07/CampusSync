@@ -1,7 +1,7 @@
 # CampusSync – Project Progress Tracker
 
 ## Current Phase
-**Phase 9 – Complaint Management** (Completed — awaiting approval for Phase 10)
+**Phase 10 – Campus Service Booking** (Completed — awaiting approval for Phase 11)
 
 ---
 
@@ -28,40 +28,53 @@
   - Created `complaints` and `complaint_history` tables via Alembic migration `7549a8d8ad84`.
   - Built Complaint service & routes (`/api/v1/complaints/*`) with 8 categories, optional PDF/image attachment (authorized download strictly for reporter, assignee, or admin), status workflow (`SUBMITTED`, `UNDER_REVIEW`, `ASSIGNED`, `IN_PROGRESS`, `RESOLVED`, `REJECTED`, `REOPENED`), admin department/staff assignment, staff responses, resolution remarks, full history timeline, and in-app notifications on submissions/assignments/status changes.
   - Built `ComplaintsPage` (`/complaints`) with `My Complaints`, `Assigned to Me`, and `All Campus Complaints` (Admin) views, wired into `AppLayout`, `App.tsx`, and live counts in `dashboard.py`.
+- **Phase 10 – Campus Service Booking**
+  - Created `campus_services`, `service_requests`, `service_request_items`, and `service_request_history` tables via Alembic migration `112d33e47bfb` (chained from `0c49c0353dd7`; MySQL now has 29 tables).
+  - Seeded the 13 configurable default campus services via idempotent `flask --app run.py seed-services` (`Seminar Hall`, `Auditorium`, `Computer Lab`, `Projector`, `Microphone`, `Sound System`, `EC Seminar Hall`, `CS Seminar Hall`, `ASAP Room`, `EEE Seminar Hall`, `Mini Auditorium`, `Mechanical Seminar Hall`, `Civil Seminar Hall`).
+  - Added PDF-only `save_uploaded_pdf()` helper reusing existing 5 MB / `%PDF-` magic-byte validation in `app/utils/uploads.py`.
+  - Enforced exactly one active HOD per department in `admin_user_service.py` (create & update), `import_service.py` (Excel preview/commit), and department routing in `service_booking_service.py`.
+  - Built `/api/v1/services/*` routes implementing the single-stage Student -> Assigned Active HOD workflow (no tutor or principal stages), mandatory non-empty rejection reason, decision timestamps & audit history, authenticated PDF preview/download (`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`), read-only Admin oversight for requests & PDFs, and Admin catalogue management.
+  - Replaced placeholder `0`s in `dashboard.py` with live service request counts for Student, HOD, and Admin dashboards.
+  - Built `ServiceBookingPage` (`/services`) with role-aware views, authenticated blob PDF preview modal, mandatory rejection reason modal, and Admin Service Catalogue tab, wired into `App.tsx` and `AppLayout.tsx`.
 
 ---
 
 ## Pending Tasks
-- **Phase 10 – Campus Service Booking** (Next, awaiting approval)
-  - Configurable campus service catalogue, formal student request + PDF/document request letter upload, automatic department-to-HOD resolution, HOD pending/approved/rejected dashboard, letter preview & download, mandatory rejection reason, decision timestamps, and in-app notifications (no tutor or principal approval levels).
+- **Phase 11 – Academic Resources** (Next, awaiting approval)
+  - Upload, subject-wise organization, department/semester filters, search, download, moderation, and tests.
 
 ---
 
-## Files Created (Phase 9)
-- `d:\CampusSync\backend\app\models\complaint.py`
-- `d:\CampusSync\backend\migrations\versions\7549a8d8ad84_add_complaint_management_tables.py`
-- `d:\CampusSync\backend\app\services\complaint_service.py`
-- `d:\CampusSync\backend\app\routes\complaints.py`
-- `d:\CampusSync\backend\tests\test_complaints.py`
-- `d:\CampusSync\frontend\src\types\complaint.ts`
-- `d:\CampusSync\frontend\src\services\complaintService.ts`
-- `d:\CampusSync\frontend\src\pages\ComplaintsPage.tsx`
-- `d:\CampusSync\frontend\src\pages\ComplaintsPage.test.tsx`
+## Files Created (Phase 10)
+- `backend/app/models/service_booking.py`
+- `backend/app/services/service_booking_service.py`
+- `backend/app/routes/services.py`
+- `backend/migrations/versions/112d33e47bfb_add_campus_service_booking_tables.py`
+- `backend/tests/test_service_booking.py`
+- `frontend/src/types/serviceBooking.ts`
+- `frontend/src/services/serviceBookingService.ts`
+- `frontend/src/pages/ServiceBookingPage.tsx`
+- `frontend/src/pages/ServiceBookingPage.test.tsx`
 
-## Files Modified (Phase 9)
-- `d:\CampusSync\backend\app\models\__init__.py` (exported `Complaint`, `ComplaintHistory`, enums)
-- `d:\CampusSync\backend\app\routes\__init__.py` (mounted `complaints_bp` at `/api/v1/complaints`)
-- `d:\CampusSync\backend\app\routes\dashboard.py` (live `pending_complaints` and `open_complaints` counts)
-- `d:\CampusSync\frontend\src\layouts\AppLayout.tsx` (added `Complaints` nav link)
-- `d:\CampusSync\frontend\src\App.tsx` (added `/complaints` protected route)
+## Files Modified (Phase 10)
+- `backend/app/models/__init__.py` (exported Service Booking models/enums)
+- `backend/app/routes/__init__.py` (mounted `services_bp` at `/api/v1/services`)
+- `backend/app/utils/uploads.py` (added PDF-only `save_uploaded_pdf()`)
+- `backend/app/services/admin_user_service.py` (enforced one active HOD per department)
+- `backend/app/services/import_service.py` (enforced one active HOD per department on Excel import)
+- `backend/app/cli.py` (added idempotent `flask seed-services` command)
+- `backend/app/routes/dashboard.py` (live Student, HOD, and Admin service request counts)
+- `backend/tests/test_admin_imports.py` (updated synthetic fixture faculty `Jamil` from `CSE` to `IT` to satisfy one-active-HOD-per-department rule)
+- `frontend/src/App.tsx` (added `/services` protected route)
+- `frontend/src/layouts/AppLayout.tsx` (added `Service Booking` nav link)
 
 ## Database Changes
-- Applied Alembic migration `7549a8d8ad84` to MySQL: `complaints` and `complaint_history`.
+- Applied Alembic migration `112d33e47bfb` (down_revision `0c49c0353dd7`) to MySQL `campussync_db`: added `campus_services`, `service_requests`, `service_request_items`, and `service_request_history` (29 tables total) and seeded 13 default services.
 
 ## Test Results
-- Backend Pytest (`python -m pytest -v`): **30/30 passed**.
-- Frontend Vitest (`npm test`): **11/11 passed** across 10 test files.
+- Backend Pytest (`python -m pytest -v`): **33/33 passed** (50.42s).
+- Frontend Vitest (`npm test`): **14/14 passed** across 11 test files (23.60s).
 - Frontend Build (`npm run build`): **Passed** (`tsc -b && vite build`).
 
 ## Decisions Confirmed by User
-- Approved Phase 8 completion and proceeded to Phase 9 – Complaint Management.
+- Phase 10 decisions: Admin read-only access to service request PDFs; only assigned active HOD approves/rejects; PDF-only 5 MB uploads; exactly one active HOD per department; 13 seeded default services.

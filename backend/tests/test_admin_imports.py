@@ -69,7 +69,7 @@ def _build_sample_workbook_bytes() -> bytes:
         ["FACCE002", "Thomas", "thomas@example.com", "CE", "Lecturer", 9100000005]
     )
     ws_faculty.append(
-        ["FACCS002", "Jamil", "jamil@example.com", "CSE", "HOD", 9800000003]
+        ["FACCS002", "Jamil", "jamil@example.com", "IT", "HOD", 9800000003]
     )
 
     ws_depts = wb.create_sheet("Departments")

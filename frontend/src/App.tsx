@@ -14,6 +14,7 @@ import { NotificationsPage } from "./pages/NotificationsPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { ResourceExchangePage } from "./pages/ResourceExchangePage";
 import { RideSharingPage } from "./pages/RideSharingPage";
+import { ServiceBookingPage } from "./pages/ServiceBookingPage";
 import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { DepartmentsPage } from "./pages/admin/DepartmentsPage";
 import { ExcelImportPage } from "./pages/admin/ExcelImportPage";
@@ -98,6 +99,14 @@ export function App() {
                 element={
                   <ProtectedRoute>
                     <ComplaintsPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/services"
+                element={
+                  <ProtectedRoute>
+                    <ServiceBookingPage />
                   </ProtectedRoute>
                 }
               />
