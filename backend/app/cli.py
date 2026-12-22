@@ -6,6 +6,7 @@ from sqlalchemy import func
 
 from app.extensions import db
 from app.models.user import SystemRole, User, UserProfile
+from app.data.coet_campus_map_seed import seed_coet_campus_map
 from app.services.service_booking_service import seed_default_services
 from app.utils.audit import record_audit_log
 from app.utils.security import hash_password, validate_password_strength
@@ -61,3 +62,16 @@ def register_cli_commands(app: Flask) -> None:
         """Idempotently seed the 13 default Campus Service Booking catalogue items."""
         created = seed_default_services(commit=True)
         click.echo(f"Seeded {created} default campus service(s).")
+
+    @app.cli.command("seed-campus-map")
+    def seed_campus_map_command() -> None:
+        """Idempotently seed the COET campus map (6 buildings, 19 floors, 165 rooms, 20 SVGs)."""
+        stats = seed_coet_campus_map(commit=True)
+        click.echo(
+            "COET Campus Map seed complete: "
+            f"buildings +{stats['buildings_created']} (skipped {stats['buildings_skipped']}), "
+            f"floors +{stats['floors_created']} (skipped {stats['floors_skipped']}), "
+            f"rooms +{stats['rooms_created']} (skipped {stats['rooms_skipped']}), "
+            f"overview_svg +{stats['overview_svg_uploaded']}, "
+            f"floor_svgs +{stats['floor_svgs_uploaded']}."
+        )

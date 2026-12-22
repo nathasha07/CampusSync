@@ -16,6 +16,7 @@ from app.models.bulletin import (
     NoticeDetail,
     NoticePriority,
 )
+from app.models.campus_map import CampusBuilding, CampusFloor, CampusRoom, RoomType
 from app.models.complaint import (
     Complaint,
     ComplaintCategory,
@@ -74,6 +75,9 @@ __all__ = [
     "BulletinRead",
     "BulletinStatus",
     "BulletinType",
+    "CampusBuilding",
+    "CampusFloor",
+    "CampusRoom",
     "CampusService",
     "ClaimStatus",
     "Complaint",
@@ -110,6 +114,7 @@ __all__ = [
     "RideRequest",
     "RideRequestStatus",
     "RideStatus",
+    "RoomType",
     "ServiceCategory",
     "ServiceRequest",
     "ServiceRequestHistory",

@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680" width="900" height="680" role="img" aria-label="Mechanical Department — Ground Floor">
+  <title>Mechanical Department — Ground Floor</title>
+  <rect x="0" y="0" width="900" height="680" fill="#f8fafc" />
+  <rect x="16" y="14" width="868" height="58" rx="12" ry="12" fill="#ffffff" stroke="#fed7aa" stroke-width="1.5" />
+  <rect x="28" y="25" width="8" height="36" rx="4" ry="4" fill="#ea580c" />
+  <text x="46" y="39" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="17" font-weight="800" fill="#0f172a">Mechanical Department</text>
+  <text x="46" y="57" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#475569">Ground Floor</text>
+  <rect x="780" y="27" width="88" height="32" rx="16" ry="16" fill="#fff7ed" stroke="#ea580c" stroke-width="1.4" />
+  <text x="824" y="43" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800" fill="#ea580c" text-anchor="middle" dominant-baseline="central">GF (0)</text>
+  <rect x="230" y="92" width="440" height="512" rx="4" ry="4" fill="#ffffff" stroke="#334155" stroke-width="3.2" />
+  <g id="mech-0f-material-lab" role="button" aria-label="Material Lab">
+    <rect x="118.0" y="174.0" width="110.0" height="74.0" rx="5" ry="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="173.0" y="211.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#4c1d95" text-anchor="middle" dominant-baseline="central">
+      <tspan x="173.0" dy="0">Material Lab</tspan>
+    </text>
+  </g>
+  <g id="mech-0f-cad-cm-lab" role="button" aria-label="CAD/CM Lab">
+    <rect x="672.0" y="174.0" width="110.0" height="74.0" rx="5" ry="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="727.0" y="211.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#4c1d95" text-anchor="middle" dominant-baseline="central">
+      <tspan x="727.0" dy="0">CAD/CM Lab</tspan>
+    </text>
+  </g>
+  <g aria-label="Stairs">
+    <rect x="406.0" y="286.0" width="88.0" height="122.0" rx="4" ry="4" fill="#e2e8f0" stroke="#475569" stroke-width="2" />
+    <line x1="411.0" y1="296.0" x2="489.0" y2="296.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="307.0" x2="489.0" y2="307.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="318.0" x2="489.0" y2="318.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="329.0" x2="489.0" y2="329.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="340.0" x2="489.0" y2="340.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="351.0" x2="489.0" y2="351.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="362.0" x2="489.0" y2="362.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="373.0" x2="489.0" y2="373.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="384.0" x2="489.0" y2="384.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="395.0" x2="489.0" y2="395.0" stroke="#94a3b8" stroke-width="1.2" />
+    <rect x="422.0" y="337.0" width="56.0" height="20.0" rx="4" ry="4" fill="#ffffff" fill-opacity="0.92" stroke="#64748b" stroke-width="1" />
+    <text x="450.0" y="347.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" dominant-baseline="central">Stairs</text>
+  </g>
+  <path d="M 230 330 A 56 56 0 0 1 286 386 L 230 386 Z" fill="#ffffff" fill-opacity="0.7" stroke="#475569" stroke-width="1.6" stroke-dasharray="3 2" />
+  <g id="mech-0f-toilet-ladies" role="button" aria-label="Toilet(Ladies)">
+    <rect x="242.0" y="102.0" width="116.0" height="48.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="300.0" y="126.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="300.0" dy="0">Toilet(Ladies)</tspan>
+    </text>
+  </g>
+  <g id="mech-0f-toilet-gents" role="button" aria-label="Toilet(Gents)">
+    <rect x="542.0" y="102.0" width="116.0" height="48.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="600.0" y="126.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="600.0" dy="0">Toilet(Gents)</tspan>
+    </text>
+  </g>
+  <g id="mech-0f-concrete-lab" role="button" aria-label="Concrete lab">
+    <rect x="240.0" y="240.0" width="122.0" height="68.0" rx="5" ry="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="301.0" y="274.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#4c1d95" text-anchor="middle" dominant-baseline="central">
+      <tspan x="301.0" dy="0">Concrete lab</tspan>
+    </text>
+  </g>
+  <g id="mech-0f-faculty-room" role="button" aria-label="Faculty Room">
+    <rect x="240.0" y="442.0" width="122.0" height="64.0" rx="5" ry="5" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="301.0" y="474.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#78350f" text-anchor="middle" dominant-baseline="central">
+      <tspan x="301.0" dy="0">Faculty Room</tspan>
+    </text>
+  </g>
+  <g id="mech-0f-hod-faculty-room" role="button" aria-label="HOD+Faculty Room">
+    <rect x="240.0" y="518.0" width="132.0" height="70.0" rx="5" ry="5" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="306.0" y="546.7" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.2" font-weight="600" fill="#1e293b" text-anchor="middle" dominant-baseline="central">
+      <tspan x="306.0" dy="0">HOD+</tspan>
+      <tspan x="306.0" dy="12.6">Faculty Room</tspan>
+    </text>
+  </g>
+  <g id="mech-0f-cnc-training-room" role="button" aria-label="CNC training room">
+    <rect x="538.0" y="240.0" width="122.0" height="68.0" rx="5" ry="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="599.0" y="267.7" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.2" font-weight="600" fill="#4c1d95" text-anchor="middle" dominant-baseline="central">
+      <tspan x="599.0" dy="0">CNC training</tspan>
+      <tspan x="599.0" dy="12.6">room</tspan>
+    </text>
+  </g>
+  <g id="mech-0f-me1" role="button" aria-label="ME 1">
+    <rect x="554.0" y="412.0" width="106.0" height="68.0" rx="5" ry="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="607.0" y="446.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#0c4a6e" text-anchor="middle" dominant-baseline="central">
+      <tspan x="607.0" dy="0">ME 1</tspan>
+    </text>
+  </g>
+  <rect x="16" y="622" width="868" height="44" rx="10" ry="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+  <rect x="30.0" y="636" width="14" height="14" rx="3" ry="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
+  <text x="50.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Classroom</text>
+  <rect x="125.6" y="636" width="14" height="14" rx="3" ry="3" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" />
+  <text x="145.6" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Lab / Workshop</text>
+  <rect x="253.2" y="636" width="14" height="14" rx="3" ry="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+  <text x="273.2" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Faculty</text>
+  <rect x="336.0" y="636" width="14" height="14" rx="3" ry="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" />
+  <text x="356.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Office</text>
+  <rect x="412.4" y="636" width="14" height="14" rx="3" ry="3" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" />
+  <text x="432.4" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Restroom</text>
+</svg>

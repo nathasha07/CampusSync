@@ -7,6 +7,7 @@ from app.extensions import db
 from app.middleware.auth import require_auth, require_roles
 from app.models.academic_resource import AcademicResource
 from app.models.bulletin import Bulletin
+from app.models.campus_map import CampusRoom
 from app.models.complaint import Complaint
 from app.models.department import Department
 from app.models.service_booking import ServiceRequest
@@ -173,6 +174,7 @@ def delete_department(dept_id: int):
     service_requests_count = ServiceRequest.query.filter_by(department_id=dept.id).count()
     bulletins_count = Bulletin.query.filter_by(department_id=dept.id).count()
     complaints_count = Complaint.query.filter_by(assigned_department_id=dept.id).count()
+    rooms_count = CampusRoom.query.filter_by(department_id=dept.id).count()
 
     blockers: list[str] = []
     details: dict[str, int] = {}
@@ -198,6 +200,9 @@ def delete_department(dept_id: int):
     if complaints_count:
         blockers.append(f"{complaints_count} complaint(s)")
         details["complaints"] = complaints_count
+    if rooms_count:
+        blockers.append(f"{rooms_count} campus map room(s)")
+        details["rooms"] = rooms_count
 
     if blockers:
         raise APIError(

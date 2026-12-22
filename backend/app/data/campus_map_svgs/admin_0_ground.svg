@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680" width="900" height="680" role="img" aria-label="Administrative Block — Ground Floor">
+  <title>Administrative Block — Ground Floor</title>
+  <rect x="0" y="0" width="900" height="680" fill="#f8fafc" />
+  <rect x="16" y="14" width="868" height="58" rx="12" ry="12" fill="#ffffff" stroke="#c7d2fe" stroke-width="1.5" />
+  <rect x="28" y="25" width="8" height="36" rx="4" ry="4" fill="#4f46e5" />
+  <text x="46" y="39" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="17" font-weight="800" fill="#0f172a">Administrative Block</text>
+  <text x="46" y="57" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#475569">Ground Floor</text>
+  <rect x="780" y="27" width="88" height="32" rx="16" ry="16" fill="#eef2ff" stroke="#4f46e5" stroke-width="1.4" />
+  <text x="824" y="43" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800" fill="#4f46e5" text-anchor="middle" dominant-baseline="central">GF (0)</text>
+  <path d="M 185 88 L 715 88 L 715 178 L 515 178 L 515 244 L 715 244 L 715 604 L 185 604 L 185 244 L 385 244 L 385 178 L 185 178 Z" fill="#ffffff" stroke="#334155" stroke-width="3.2" stroke-linejoin="round" />
+  <rect x="392" y="176" width="116" height="72" fill="#f1f5f9" fill-opacity="0.6" />
+  <g aria-label="Stairs">
+    <rect x="282.0" y="96.0" width="108.0" height="66.0" rx="4" ry="4" fill="#e2e8f0" stroke="#475569" stroke-width="2" />
+    <line x1="287.0" y1="106.0" x2="385.0" y2="106.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="287.0" y1="117.0" x2="385.0" y2="117.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="287.0" y1="128.0" x2="385.0" y2="128.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="287.0" y1="139.0" x2="385.0" y2="139.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="287.0" y1="150.0" x2="385.0" y2="150.0" stroke="#94a3b8" stroke-width="1.2" />
+    <rect x="308.0" y="119.0" width="56.0" height="20.0" rx="4" ry="4" fill="#ffffff" fill-opacity="0.92" stroke="#64748b" stroke-width="1" />
+    <text x="336.0" y="129.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" dominant-baseline="central">Stairs</text>
+  </g>
+  <g aria-label="Stairs">
+    <rect x="406.0" y="444.0" width="88.0" height="106.0" rx="4" ry="4" fill="#e2e8f0" stroke="#475569" stroke-width="2" />
+    <line x1="411.0" y1="454.0" x2="489.0" y2="454.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="465.0" x2="489.0" y2="465.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="476.0" x2="489.0" y2="476.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="487.0" x2="489.0" y2="487.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="498.0" x2="489.0" y2="498.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="509.0" x2="489.0" y2="509.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="520.0" x2="489.0" y2="520.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="531.0" x2="489.0" y2="531.0" stroke="#94a3b8" stroke-width="1.2" />
+    <rect x="422.0" y="487.0" width="56.0" height="20.0" rx="4" ry="4" fill="#ffffff" fill-opacity="0.92" stroke="#64748b" stroke-width="1" />
+    <text x="450.0" y="497.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" dominant-baseline="central">Stairs</text>
+  </g>
+  <g id="admin-0f-toilet-gents-n" role="button" aria-label="Toilet(Gents)">
+    <rect x="195.0" y="118.0" width="82.0" height="52.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="236.0" y="137.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="236.0" dy="0">Toilet</tspan>
+      <tspan x="236.0" dy="12.4">(Gents)</tspan>
+    </text>
+  </g>
+  <g id="admin-0f-toilet-ladies-n" role="button" aria-label="Toilet(Ladies)">
+    <rect x="623.0" y="118.0" width="82.0" height="52.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="664.0" y="137.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="664.0" dy="0">Toilet</tspan>
+      <tspan x="664.0" dy="12.4">(Ladies)</tspan>
+    </text>
+  </g>
+  <path d="M 350 604 A 34 34 0 0 1 384 570 L 384 604 Z" fill="#ffffff" fill-opacity="0.7" stroke="#475569" stroke-width="1.6" stroke-dasharray="3 2" />
+  <g id="admin-0f-asap" role="button" aria-label="ASAP">
+    <rect x="392.0" y="210.0" width="116.0" height="30.0" rx="4" ry="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="450.0" y="225.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#334155" text-anchor="middle" dominant-baseline="central">
+      <tspan x="450.0" dy="0">ASAP</tspan>
+    </text>
+  </g>
+  <g id="admin-0f-sports-room" role="button" aria-label="Sports Room">
+    <rect x="392.0" y="278.0" width="116.0" height="38.0" rx="5" ry="5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="450.0" y="297.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.8" font-weight="600" fill="#334155" text-anchor="middle" dominant-baseline="central">
+      <tspan x="450.0" dy="0">Sports Room</tspan>
+    </text>
+  </g>
+  <g id="admin-0f-print-shop" role="button" aria-label="Print Shop">
+    <rect x="524.0" y="198.0" width="84.0" height="42.0" rx="4" ry="4" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="566.0" y="212.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle" dominant-baseline="central">
+      <tspan x="566.0" dy="0">Print</tspan>
+      <tspan x="566.0" dy="12.4">Shop</tspan>
+    </text>
+  </g>
+  <g id="admin-0f-union-room" role="button" aria-label="Union Room">
+    <rect x="652.0" y="534.0" width="48.0" height="62.0" rx="5" ry="5" fill="#fce7f3" stroke="#db2777" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="676.0" y="559.0" transform="rotate(-90 676.0 565.0)" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#831843" text-anchor="middle" dominant-baseline="central">
+      <tspan x="676.0" dy="0">Union</tspan>
+      <tspan x="676.0" dy="12.2">Room</tspan>
+    </text>
+  </g>
+  <g id="admin-0f-medical-counselor" role="button" aria-label="Medical counselor">
+    <rect x="195.0" y="344.0" width="76.0" height="86.0" rx="5" ry="5" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="233.0" y="380.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#1e293b" text-anchor="middle" dominant-baseline="central">
+      <tspan x="233.0" dy="0">Medical</tspan>
+      <tspan x="233.0" dy="12.4">counselor</tspan>
+    </text>
+  </g>
+  <g id="admin-0f-cooperative-store" role="button" aria-label="Cooperative Store">
+    <rect x="195.0" y="456.0" width="76.0" height="98.0" rx="5" ry="5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="233.0" y="498.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#334155" text-anchor="middle" dominant-baseline="central">
+      <tspan x="233.0" dy="0">Cooperative</tspan>
+      <tspan x="233.0" dy="12.4">Store</tspan>
+    </text>
+  </g>
+  <g id="admin-0f-toilet-gents-e" role="button" aria-label="Toilet (Gents)">
+    <rect x="614.0" y="318.0" width="91.0" height="52.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="659.5" y="337.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="659.5" dy="0">Toilet</tspan>
+      <tspan x="659.5" dy="12.4">(Gents)</tspan>
+    </text>
+  </g>
+  <g id="admin-0f-toilet-ladies-e" role="button" aria-label="Toilet (Ladies)">
+    <rect x="614.0" y="378.0" width="91.0" height="52.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="659.5" y="397.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="659.5" dy="0">Toilet</tspan>
+      <tspan x="659.5" dy="12.4">(Ladies)</tspan>
+    </text>
+  </g>
+  <g id="admin-0f-pta-bus-office" role="button" aria-label="PTA/Bus Office">
+    <rect x="614.0" y="468.0" width="91.0" height="60.0" rx="5" ry="5" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="659.5" y="491.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#1e293b" text-anchor="middle" dominant-baseline="central">
+      <tspan x="659.5" dy="0">PTA /</tspan>
+      <tspan x="659.5" dy="12.4">Bus Office</tspan>
+    </text>
+  </g>
+  <g id="admin-0f-tbi" role="button" aria-label="Technology Business Incubator">
+    <rect x="616.0" y="198.0" width="94.0" height="42.0" rx="4" ry="4" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="663.0" y="207.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="9.4" font-weight="600" fill="#1e293b" text-anchor="middle" dominant-baseline="central">
+      <tspan x="663.0" dy="0">Technology</tspan>
+      <tspan x="663.0" dy="11.2">Business</tspan>
+      <tspan x="663.0" dy="11.2">Incubator</tspan>
+    </text>
+  </g>
+  <rect x="16" y="622" width="868" height="44" rx="10" ry="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+  <rect x="30.0" y="636" width="14" height="14" rx="3" ry="3" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" />
+  <text x="50.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Restroom</text>
+  <rect x="119.2" y="636" width="14" height="14" rx="3" ry="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" />
+  <text x="139.2" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Office</text>
+  <rect x="195.6" y="636" width="14" height="14" rx="3" ry="3" fill="#fce7f3" stroke="#db2777" stroke-width="1.5" />
+  <text x="215.6" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Common Room</text>
+  <rect x="304.0" y="636" width="14" height="14" rx="3" ry="3" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" />
+  <text x="324.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Facility / Other</text>
+  <text x="868" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10" fill="#64748b" text-anchor="end" dominant-baseline="central">Print Shop &amp; TBI: exterior-attached (outside main wall)</text>
+</svg>

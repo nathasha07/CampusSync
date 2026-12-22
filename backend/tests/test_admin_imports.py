@@ -410,10 +410,14 @@ def test_safe_department_deletion_rules(app, client, seed_users):
         Bulletin,
         BulletinStatus,
         BulletinType,
+        CampusBuilding,
+        CampusFloor,
+        CampusRoom,
         Complaint,
         ComplaintCategory,
         ComplaintStatus,
         Department,
+        RoomType,
         ServiceRequest,
         ServiceRequestStatus,
         User,
@@ -512,9 +516,30 @@ def test_safe_department_deletion_rules(app, client, seed_users):
             assigned_department_id=temp_id,
             status=ComplaintStatus.SUBMITTED,
         )
-        db.session.add_all([ar, sr, bl, cp])
+        bld = CampusBuilding(code="TMPB", name="Temp Building", is_active=False)
+        db.session.add(bld)
+        db.session.flush()
+        flr = CampusFloor(building_id=bld.id, floor_number=0, label="Ground", is_active=False)
+        db.session.add(flr)
+        db.session.flush()
+        rm = CampusRoom(
+            floor_id=flr.id,
+            department_id=temp_id,
+            room_number="T-101",
+            name="Temp Room",
+            room_type=RoomType.CLASSROOM,
+        )
+        db.session.add_all([ar, sr, bl, cp, rm])
         db.session.commit()
-        ar_id, sr_id, bl_id, cp_id = ar.id, sr.id, bl.id, cp.id
+        ar_id, sr_id, bl_id, cp_id, rm_id, flr_id, bld_id = (
+            ar.id,
+            sr.id,
+            bl.id,
+            cp.id,
+            rm.id,
+            flr.id,
+            bld.id,
+        )
 
     blocked = client.delete(f"/api/v1/departments/{temp_id}", headers=_auth(admin_token))
     assert blocked.status_code == 409
@@ -523,6 +548,7 @@ def test_safe_department_deletion_rules(app, client, seed_users):
     assert details["service_requests"] == 1
     assert details["bulletins"] == 1
     assert details["complaints"] == 1
+    assert details["rooms"] == 1
 
     # Clean up temporary linked records so TMP can be permanently deleted
     with app.app_context():
@@ -530,6 +556,9 @@ def test_safe_department_deletion_rules(app, client, seed_users):
         db.session.delete(db.session.get(ServiceRequest, sr_id))
         db.session.delete(db.session.get(Bulletin, bl_id))
         db.session.delete(db.session.get(Complaint, cp_id))
+        db.session.delete(db.session.get(CampusRoom, rm_id))
+        db.session.delete(db.session.get(CampusFloor, flr_id))
+        db.session.delete(db.session.get(CampusBuilding, bld_id))
         db.session.commit()
 
     ok_del = client.delete(f"/api/v1/departments/{temp_id}", headers=_auth(admin_token))

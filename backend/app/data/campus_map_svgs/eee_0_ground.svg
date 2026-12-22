@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680" width="900" height="680" role="img" aria-label="EEE Department — Ground Floor">
+  <title>EEE Department — Ground Floor</title>
+  <rect x="0" y="0" width="900" height="680" fill="#f8fafc" />
+  <rect x="16" y="14" width="868" height="58" rx="12" ry="12" fill="#ffffff" stroke="#a7f3d0" stroke-width="1.5" />
+  <rect x="28" y="25" width="8" height="36" rx="4" ry="4" fill="#059669" />
+  <text x="46" y="39" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="17" font-weight="800" fill="#0f172a">EEE Department</text>
+  <text x="46" y="57" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#475569">Ground Floor</text>
+  <rect x="780" y="27" width="88" height="32" rx="16" ry="16" fill="#ecfdf5" stroke="#059669" stroke-width="1.4" />
+  <text x="824" y="43" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800" fill="#059669" text-anchor="middle" dominant-baseline="central">GF (0)</text>
+  <rect x="230" y="92" width="440" height="512" rx="4" ry="4" fill="#ffffff" stroke="#334155" stroke-width="3.2" />
+  <g aria-label="Stairs">
+    <rect x="406.0" y="260.0" width="88.0" height="120.0" rx="4" ry="4" fill="#e2e8f0" stroke="#475569" stroke-width="2" />
+    <line x1="411.0" y1="270.0" x2="489.0" y2="270.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="281.0" x2="489.0" y2="281.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="292.0" x2="489.0" y2="292.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="303.0" x2="489.0" y2="303.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="314.0" x2="489.0" y2="314.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="325.0" x2="489.0" y2="325.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="336.0" x2="489.0" y2="336.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="347.0" x2="489.0" y2="347.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="358.0" x2="489.0" y2="358.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="369.0" x2="489.0" y2="369.0" stroke="#94a3b8" stroke-width="1.2" />
+    <rect x="422.0" y="310.0" width="56.0" height="20.0" rx="4" ry="4" fill="#ffffff" fill-opacity="0.92" stroke="#64748b" stroke-width="1" />
+    <text x="450.0" y="320.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" dominant-baseline="central">Stairs</text>
+  </g>
+  <path d="M 230 306 A 46 46 0 0 1 276 352 L 230 352 Z" fill="#ffffff" fill-opacity="0.7" stroke="#475569" stroke-width="1.6" stroke-dasharray="3 2" />
+  <g id="eee-0f-faculty-room" role="button" aria-label="Faculty Room">
+    <rect x="240.0" y="120.0" width="118.0" height="166.0" rx="5" ry="5" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="299.0" y="195.6" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12.0" font-weight="600" fill="#78350f" text-anchor="middle" dominant-baseline="central">
+      <tspan x="299.0" dy="0">Faculty</tspan>
+      <tspan x="299.0" dy="14.9">Room</tspan>
+    </text>
+  </g>
+  <g id="eee-0f-iedc-room" role="button" aria-label="IEDC Room">
+    <rect x="240.0" y="396.0" width="108.0" height="68.0" rx="5" ry="5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="294.0" y="430.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.0" font-weight="600" fill="#334155" text-anchor="middle" dominant-baseline="central">
+      <tspan x="294.0" dy="0">IEDC Room</tspan>
+    </text>
+  </g>
+  <g id="eee-0f-hod-room" role="button" aria-label="HOD Room">
+    <rect x="542.0" y="106.0" width="118.0" height="62.0" rx="5" ry="5" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="601.0" y="137.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.0" font-weight="600" fill="#1e293b" text-anchor="middle" dominant-baseline="central">
+      <tspan x="601.0" dy="0">HOD Room</tspan>
+    </text>
+  </g>
+  <g id="eee-0f-ee1" role="button" aria-label="EE1">
+    <rect x="554.0" y="194.0" width="106.0" height="62.0" rx="5" ry="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="607.0" y="225.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.5" font-weight="700" fill="#0c4a6e" text-anchor="middle" dominant-baseline="central">
+      <tspan x="607.0" dy="0">EE1</tspan>
+    </text>
+  </g>
+  <g id="eee-0f-toilet-gents" role="button" aria-label="Toilet (Gents)">
+    <rect x="554.0" y="276.0" width="106.0" height="52.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="607.0" y="295.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="607.0" dy="0">Toilet</tspan>
+      <tspan x="607.0" dy="12.4">(Gents)</tspan>
+    </text>
+  </g>
+  <g id="eee-0f-toilet-ladies" role="button" aria-label="Toilet (Ladies)">
+    <rect x="554.0" y="338.0" width="106.0" height="52.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="607.0" y="357.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="607.0" dy="0">Toilet</tspan>
+      <tspan x="607.0" dy="12.4">(Ladies)</tspan>
+    </text>
+  </g>
+  <g id="eee-0f-valuation-camp" role="button" aria-label="Valuation Camp">
+    <rect x="538.0" y="412.0" width="122.0" height="66.0" rx="5" ry="5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="599.0" y="438.5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" text-anchor="middle" dominant-baseline="central">
+      <tspan x="599.0" dy="0">Valuation</tspan>
+      <tspan x="599.0" dy="13.0">Camp</tspan>
+    </text>
+  </g>
+  <g id="eee-0f-mini-auditorium" role="button" aria-label="Mini Auditorium/ECE Seminar Hall">
+    <rect x="246.0" y="514.0" width="408.0" height="76.0" rx="5" ry="5" fill="#fecdd3" stroke="#be123c" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="450.0" y="552.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.0" font-weight="700" fill="#881337" text-anchor="middle" dominant-baseline="central">
+      <tspan x="450.0" dy="0">Mini Auditorium / ECE Seminar Hall</tspan>
+    </text>
+  </g>
+  <rect x="16" y="622" width="868" height="44" rx="10" ry="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+  <rect x="30.0" y="636" width="14" height="14" rx="3" ry="3" fill="#fecdd3" stroke="#be123c" stroke-width="1.5" />
+  <text x="50.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Auditorium</text>
+  <rect x="132.0" y="636" width="14" height="14" rx="3" ry="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
+  <text x="152.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Classroom</text>
+  <rect x="227.6" y="636" width="14" height="14" rx="3" ry="3" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+  <text x="247.6" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Faculty</text>
+  <rect x="310.4" y="636" width="14" height="14" rx="3" ry="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" />
+  <text x="330.4" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Office</text>
+  <rect x="386.8" y="636" width="14" height="14" rx="3" ry="3" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" />
+  <text x="406.8" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Restroom</text>
+  <rect x="476.0" y="636" width="14" height="14" rx="3" ry="3" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" />
+  <text x="496.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Facility / Other</text>
+</svg>

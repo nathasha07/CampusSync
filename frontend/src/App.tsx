@@ -5,6 +5,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { AcademicResourcesPage } from "./pages/AcademicResourcesPage";
 import { CampusBulletinPage } from "./pages/CampusBulletinPage";
+import { CampusMapPage } from "./pages/CampusMapPage";
 import { ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { ComplaintsPage } from "./pages/ComplaintsPage";
 import { DashboardPage } from "./pages/DashboardPage";
@@ -16,6 +17,7 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { ResourceExchangePage } from "./pages/ResourceExchangePage";
 import { RideSharingPage } from "./pages/RideSharingPage";
 import { ServiceBookingPage } from "./pages/ServiceBookingPage";
+import { AdminCampusMapPage } from "./pages/admin/AdminCampusMapPage";
 import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { DepartmentsPage } from "./pages/admin/DepartmentsPage";
 import { ExcelImportPage } from "./pages/admin/ExcelImportPage";
@@ -120,6 +122,14 @@ export function App() {
                 }
               />
               <Route
+                path="/campus-map"
+                element={
+                  <ProtectedRoute>
+                    <CampusMapPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/admin/departments"
                 element={
                   <ProtectedRoute allowedRoles={["ADMINISTRATOR"]}>
@@ -140,6 +150,14 @@ export function App() {
                 element={
                   <ProtectedRoute allowedRoles={["ADMINISTRATOR"]}>
                     <AdminUsersPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/campus-map"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMINISTRATOR"]}>
+                    <AdminCampusMapPage />
                   </ProtectedRoute>
                 }
               />

@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680" width="900" height="680" role="img" aria-label="ECE Department — Second Floor">
+  <title>ECE Department — Second Floor</title>
+  <rect x="0" y="0" width="900" height="680" fill="#f8fafc" />
+  <rect x="16" y="14" width="868" height="58" rx="12" ry="12" fill="#ffffff" stroke="#99f6e4" stroke-width="1.5" />
+  <rect x="28" y="25" width="8" height="36" rx="4" ry="4" fill="#0d9488" />
+  <text x="46" y="39" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="17" font-weight="800" fill="#0f172a">ECE Department</text>
+  <text x="46" y="57" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#475569">Second Floor</text>
+  <rect x="780" y="27" width="88" height="32" rx="16" ry="16" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.4" />
+  <text x="824" y="43" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800" fill="#0d9488" text-anchor="middle" dominant-baseline="central">2F (2)</text>
+  <rect x="200" y="96" width="500" height="206" rx="4" ry="4" fill="#ffffff" stroke="#334155" stroke-width="3" />
+  <rect x="200" y="394" width="500" height="206" rx="4" ry="4" fill="#ffffff" stroke="#334155" stroke-width="3" />
+  <rect x="330" y="280" width="240" height="136" rx="4" ry="4" fill="#f8fafc" stroke="#334155" stroke-width="3" />
+  <g id="ece-2f-toilet-ladies" role="button" aria-label="Toilet (Ladies)">
+    <rect x="268.0" y="104.0" width="96.0" height="52.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="316.0" y="123.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="316.0" dy="0">Toilet</tspan>
+      <tspan x="316.0" dy="12.4">(Ladies)</tspan>
+    </text>
+  </g>
+  <g id="ece-2f-toilet-gents" role="button" aria-label="Toilet (Gents)">
+    <rect x="536.0" y="104.0" width="96.0" height="52.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="584.0" y="123.8" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.0" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="584.0" dy="0">Toilet</tspan>
+      <tspan x="584.0" dy="12.4">(Gents)</tspan>
+    </text>
+  </g>
+  <g id="ece-2f-dsp-lab" role="button" aria-label="DSP Lab">
+    <rect x="210.0" y="174.0" width="120.0" height="68.0" rx="5" ry="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="270.0" y="208.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#4c1d95" text-anchor="middle" dominant-baseline="central">
+      <tspan x="270.0" dy="0">DSP Lab</tspan>
+    </text>
+  </g>
+  <g id="ece-2f-seminar-ecs-class" role="button" aria-label="Seminar/ECS class">
+    <rect x="564.0" y="174.0" width="126.0" height="68.0" rx="5" ry="5" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="627.0" y="201.5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#881337" text-anchor="middle" dominant-baseline="central">
+      <tspan x="627.0" dy="0">Seminar/</tspan>
+      <tspan x="627.0" dy="13.0">ECS class</tspan>
+    </text>
+  </g>
+  <g id="ece-2f-ec8" role="button" aria-label="EC8">
+    <rect x="210.0" y="428.0" width="104.0" height="62.0" rx="5" ry="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="262.0" y="459.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.0" font-weight="700" fill="#0c4a6e" text-anchor="middle" dominant-baseline="central">
+      <tspan x="262.0" dy="0">EC8</tspan>
+    </text>
+  </g>
+  <g id="ece-2f-research-lab" role="button" aria-label="Research Lab">
+    <rect x="210.0" y="514.0" width="114.0" height="72.0" rx="5" ry="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="267.0" y="550.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.0" font-weight="600" fill="#4c1d95" text-anchor="middle" dominant-baseline="central">
+      <tspan x="267.0" dy="0">Research Lab</tspan>
+    </text>
+  </g>
+  <g id="ece-2f-ec7" role="button" aria-label="EC7">
+    <rect x="586.0" y="428.0" width="104.0" height="62.0" rx="5" ry="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="638.0" y="459.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.0" font-weight="700" fill="#0c4a6e" text-anchor="middle" dominant-baseline="central">
+      <tspan x="638.0" dy="0">EC7</tspan>
+    </text>
+  </g>
+  <g id="ece-2f-ec9" role="button" aria-label="EC9">
+    <rect x="586.0" y="514.0" width="104.0" height="72.0" rx="5" ry="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="638.0" y="550.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.0" font-weight="700" fill="#0c4a6e" text-anchor="middle" dominant-baseline="central">
+      <tspan x="638.0" dy="0">EC9</tspan>
+    </text>
+  </g>
+  <rect x="16" y="622" width="868" height="44" rx="10" ry="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+  <rect x="30.0" y="636" width="14" height="14" rx="3" ry="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
+  <text x="50.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Classroom</text>
+  <rect x="125.6" y="636" width="14" height="14" rx="3" ry="3" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" />
+  <text x="145.6" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Lab / Workshop</text>
+  <rect x="253.2" y="636" width="14" height="14" rx="3" ry="3" fill="#ffe4e6" stroke="#e11d48" stroke-width="1.5" />
+  <text x="273.2" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Seminar Hall</text>
+  <rect x="368.0" y="636" width="14" height="14" rx="3" ry="3" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" />
+  <text x="388.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Restroom</text>
+  <text x="868" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10" fill="#64748b" text-anchor="end" dominant-baseline="central">Central bridge is blank/unlabeled in PDF</text>
+</svg>

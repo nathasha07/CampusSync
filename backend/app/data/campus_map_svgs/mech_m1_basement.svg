@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680" width="900" height="680" role="img" aria-label="Mechanical Department — Basement">
+  <title>Mechanical Department — Basement</title>
+  <rect x="0" y="0" width="900" height="680" fill="#f8fafc" />
+  <rect x="16" y="14" width="868" height="58" rx="12" ry="12" fill="#ffffff" stroke="#fed7aa" stroke-width="1.5" />
+  <rect x="28" y="25" width="8" height="36" rx="4" ry="4" fill="#ea580c" />
+  <text x="46" y="39" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="17" font-weight="800" fill="#0f172a">Mechanical Department</text>
+  <text x="46" y="57" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#475569">Basement</text>
+  <rect x="780" y="27" width="88" height="32" rx="16" ry="16" fill="#fff7ed" stroke="#ea580c" stroke-width="1.4" />
+  <text x="824" y="43" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800" fill="#ea580c" text-anchor="middle" dominant-baseline="central">B (-1)</text>
+  <rect x="230" y="92" width="440" height="512" rx="4" ry="4" fill="#ffffff" stroke="#334155" stroke-width="3.2" />
+  <g id="mech-b1-drawing-hall" role="button" aria-label="Drawing Hall">
+    <rect x="522.0" y="198.0" width="134.0" height="152.0" rx="5" ry="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="589.0" y="274.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12.0" font-weight="700" fill="#0c4a6e" text-anchor="middle" dominant-baseline="central">
+      <tspan x="589.0" dy="0">Drawing Hall</tspan>
+    </text>
+  </g>
+  <g id="mech-b1-table-tennis" role="button" aria-label="Table Tennis">
+    <rect x="456.0" y="444.0" width="192.0" height="68.0" rx="5" ry="5" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="552.0" y="478.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12.0" font-weight="600" fill="#334155" text-anchor="middle" dominant-baseline="central">
+      <tspan x="552.0" dy="0">Table Tennis</tspan>
+    </text>
+  </g>
+  <rect x="16" y="622" width="868" height="44" rx="10" ry="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+  <rect x="30.0" y="636" width="14" height="14" rx="3" ry="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
+  <text x="50.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Classroom</text>
+  <rect x="125.6" y="636" width="14" height="14" rx="3" ry="3" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" />
+  <text x="145.6" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Facility / Other</text>
+  <text x="868" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10" fill="#64748b" text-anchor="end" dominant-baseline="central">No stairs or doors drawn in PDF</text>
+</svg>

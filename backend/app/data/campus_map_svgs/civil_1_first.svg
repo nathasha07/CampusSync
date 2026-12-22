@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 680" width="900" height="680" role="img" aria-label="Civil Department — First Floor">
+  <title>Civil Department — First Floor</title>
+  <rect x="0" y="0" width="900" height="680" fill="#f8fafc" />
+  <rect x="16" y="14" width="868" height="58" rx="12" ry="12" fill="#ffffff" stroke="#fde68a" stroke-width="1.5" />
+  <rect x="28" y="25" width="8" height="36" rx="4" ry="4" fill="#d97706" />
+  <text x="46" y="39" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="17" font-weight="800" fill="#0f172a">Civil Department</text>
+  <text x="46" y="57" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#475569">First Floor</text>
+  <rect x="780" y="27" width="88" height="32" rx="16" ry="16" fill="#fffbeb" stroke="#d97706" stroke-width="1.4" />
+  <text x="824" y="43" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="12" font-weight="800" fill="#d97706" text-anchor="middle" dominant-baseline="central">1F (1)</text>
+  <rect x="230" y="92" width="440" height="512" rx="4" ry="4" fill="#ffffff" stroke="#334155" stroke-width="3.2" />
+  <path d="M 230 176 L 352 176 L 352 92 M 670 176 L 548 176 L 548 92" fill="none" stroke="#334155" stroke-width="2.6" />
+  <g id="civil-1f-lab" role="button" aria-label="LAB">
+    <rect x="128.0" y="198.0" width="100.0" height="92.0" rx="5" ry="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="178.0" y="244.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.0" font-weight="700" fill="#4c1d95" text-anchor="middle" dominant-baseline="central">
+      <tspan x="178.0" dy="0">LAB</tspan>
+    </text>
+  </g>
+  <g id="civil-1f-survey-lab" role="button" aria-label="Survey Lab">
+    <rect x="672.0" y="198.0" width="114.0" height="92.0" rx="5" ry="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="729.0" y="244.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11.0" font-weight="600" fill="#4c1d95" text-anchor="middle" dominant-baseline="central">
+      <tspan x="729.0" dy="0">Survey Lab</tspan>
+    </text>
+  </g>
+  <g aria-label="Stairs">
+    <rect x="406.0" y="314.0" width="88.0" height="120.0" rx="4" ry="4" fill="#e2e8f0" stroke="#475569" stroke-width="2" />
+    <line x1="411.0" y1="324.0" x2="489.0" y2="324.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="335.0" x2="489.0" y2="335.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="346.0" x2="489.0" y2="346.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="357.0" x2="489.0" y2="357.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="368.0" x2="489.0" y2="368.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="379.0" x2="489.0" y2="379.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="390.0" x2="489.0" y2="390.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="401.0" x2="489.0" y2="401.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="412.0" x2="489.0" y2="412.0" stroke="#94a3b8" stroke-width="1.2" />
+    <line x1="411.0" y1="423.0" x2="489.0" y2="423.0" stroke="#94a3b8" stroke-width="1.2" />
+    <rect x="422.0" y="364.0" width="56.0" height="20.0" rx="4" ry="4" fill="#ffffff" fill-opacity="0.92" stroke="#64748b" stroke-width="1" />
+    <text x="450.0" y="374.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#334155" text-anchor="middle" dominant-baseline="central">Stairs</text>
+  </g>
+  <g id="civil-1f-toilet-gents" role="button" aria-label="Toilet Gents">
+    <rect x="248.0" y="108.0" width="90.0" height="52.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="293.0" y="127.5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="293.0" dy="0">Toilet</tspan>
+      <tspan x="293.0" dy="13.0">Gents</tspan>
+    </text>
+  </g>
+  <g id="civil-1f-toilet-ladies" role="button" aria-label="Toilet Ladies">
+    <rect x="562.0" y="108.0" width="90.0" height="52.0" rx="5" ry="5" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="607.0" y="127.5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#164e63" text-anchor="middle" dominant-baseline="central">
+      <tspan x="607.0" dy="0">Toilet</tspan>
+      <tspan x="607.0" dy="13.0">Ladies</tspan>
+    </text>
+  </g>
+  <g id="civil-1f-software-hub-lab" role="button" aria-label="Software Hub/Lab">
+    <rect x="240.0" y="326.0" width="122.0" height="68.0" rx="5" ry="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="301.0" y="353.5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#4c1d95" text-anchor="middle" dominant-baseline="central">
+      <tspan x="301.0" dy="0">Software</tspan>
+      <tspan x="301.0" dy="13.0">Hub/Lab</tspan>
+    </text>
+  </g>
+  <g id="civil-1f-ce2" role="button" aria-label="CE2">
+    <rect x="240.0" y="420.0" width="114.0" height="62.0" rx="5" ry="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="297.0" y="451.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.0" font-weight="700" fill="#0c4a6e" text-anchor="middle" dominant-baseline="central">
+      <tspan x="297.0" dy="0">CE2</tspan>
+    </text>
+  </g>
+  <g id="civil-1f-additional-workshop" role="button" aria-label="Additional Workshop">
+    <rect x="240.0" y="516.0" width="128.0" height="72.0" rx="5" ry="5" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="304.0" y="545.5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#4c1d95" text-anchor="middle" dominant-baseline="central">
+      <tspan x="304.0" dy="0">Additional</tspan>
+      <tspan x="304.0" dy="13.0">Workshop</tspan>
+    </text>
+  </g>
+  <g id="civil-1f-ce1" role="button" aria-label="CE1">
+    <rect x="554.0" y="240.0" width="106.0" height="56.0" rx="5" ry="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="607.0" y="268.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.0" font-weight="700" fill="#0c4a6e" text-anchor="middle" dominant-baseline="central">
+      <tspan x="607.0" dy="0">CE1</tspan>
+    </text>
+  </g>
+  <g id="civil-1f-hod-ca" role="button" aria-label="HOD (Computer Applications)">
+    <rect x="522.0" y="310.0" width="138.0" height="54.0" rx="5" ry="5" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="591.0" y="331.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="9.6" font-weight="600" fill="#1e293b" text-anchor="middle" dominant-baseline="central">
+      <tspan x="591.0" dy="0">HOD (Computer</tspan>
+      <tspan x="591.0" dy="11.9">Applications)</tspan>
+    </text>
+  </g>
+  <g id="civil-1f-hod-civil" role="button" aria-label="HOD (Civil)">
+    <rect x="522.0" y="374.0" width="138.0" height="50.0" rx="5" ry="5" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="591.0" y="399.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#1e293b" text-anchor="middle" dominant-baseline="central">
+      <tspan x="591.0" dy="0">HOD (Civil)</tspan>
+    </text>
+  </g>
+  <g id="civil-1f-ce3" role="button" aria-label="CE3">
+    <rect x="554.0" y="438.0" width="106.0" height="56.0" rx="5" ry="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="607.0" y="466.0" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="13.0" font-weight="700" fill="#0c4a6e" text-anchor="middle" dominant-baseline="central">
+      <tspan x="607.0" dy="0">CE3</tspan>
+    </text>
+  </g>
+  <g id="civil-1f-lecture-hall-mca-2" role="button" aria-label="Lecture hall MCA 2">
+    <rect x="522.0" y="516.0" width="138.0" height="72.0" rx="5" ry="5" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="5 2.5" />
+    <text x="591.0" y="545.5" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#0c4a6e" text-anchor="middle" dominant-baseline="central">
+      <tspan x="591.0" dy="0">Lecture hall</tspan>
+      <tspan x="591.0" dy="13.0">MCA 2</tspan>
+    </text>
+  </g>
+  <rect x="16" y="622" width="868" height="44" rx="10" ry="10" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.2" />
+  <rect x="30.0" y="636" width="14" height="14" rx="3" ry="3" fill="#f3e8ff" stroke="#7c3aed" stroke-width="1.5" />
+  <text x="50.0" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Lab / Workshop</text>
+  <rect x="157.6" y="636" width="14" height="14" rx="3" ry="3" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
+  <text x="177.6" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Classroom</text>
+  <rect x="253.2" y="636" width="14" height="14" rx="3" ry="3" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" />
+  <text x="273.2" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Office</text>
+  <rect x="329.6" y="636" width="14" height="14" rx="3" ry="3" fill="#cffafe" stroke="#0891b2" stroke-width="1.5" />
+  <text x="349.6" y="643" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#334155" dominant-baseline="central">Restroom</text>
+</svg>

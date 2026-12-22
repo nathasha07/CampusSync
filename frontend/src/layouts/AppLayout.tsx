@@ -12,6 +12,7 @@ import {
   FileSpreadsheet,
   LayoutDashboard,
   LogOut,
+  Map as MapIcon,
   Megaphone,
   Menu,
   Moon,
@@ -118,6 +119,14 @@ export function AppLayout({ title, children }: AppLayoutProps) {
               <BookOpen className="w-4 h-4" />
               Academic Resources
             </NavLink>
+            <NavLink
+              to="/campus-map"
+              className={navClass}
+              onClick={() => setSidebarOpen(false)}
+            >
+              <MapIcon className="w-4 h-4" />
+              Campus Map
+            </NavLink>
             <NavLink to="/profile" className={navClass} onClick={() => setSidebarOpen(false)}>
               <UserCircle className="w-4 h-4" />
               My Profile
@@ -166,6 +175,14 @@ export function AppLayout({ title, children }: AppLayoutProps) {
               >
                 <Users className="w-4 h-4" />
                 User Management
+              </NavLink>
+              <NavLink
+                to="/admin/campus-map"
+                className={navClass}
+                onClick={() => setSidebarOpen(false)}
+              >
+                <MapIcon className="w-4 h-4" />
+                Campus Map Admin
               </NavLink>
             </div>
           </div>
