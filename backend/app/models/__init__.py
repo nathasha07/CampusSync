@@ -1,5 +1,11 @@
 """SQLAlchemy ORM models exported for Alembic migrations and app usage."""
 
+from app.models.academic_resource import (
+    AcademicResource,
+    AcademicResourceReport,
+    AcademicResourceStatus,
+    AcademicResourceType,
+)
 from app.models.audit_log import AuditLog
 from app.models.bulletin import (
     Bulletin,
@@ -59,6 +65,10 @@ from app.models.user import (
 )
 
 __all__ = [
+    "AcademicResource",
+    "AcademicResourceReport",
+    "AcademicResourceStatus",
+    "AcademicResourceType",
     "AuditLog",
     "Bulletin",
     "BulletinRead",

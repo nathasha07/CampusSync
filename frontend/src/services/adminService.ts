@@ -49,6 +49,13 @@ export async function updateDepartment(
   return response.data.data.department;
 }
 
+export async function deleteDepartment(id: number): Promise<Department> {
+  const response = await apiClient.delete<ApiResponse<{ deleted_department: Department }>>(
+    `/departments/${id}`
+  );
+  return response.data.data.deleted_department;
+}
+
 export async function downloadImportTemplate(importType: ImportType): Promise<void> {
   const response = await apiClient.get(`/admin/imports/templates/${importType}`, {
     responseType: "blob",

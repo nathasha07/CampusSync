@@ -396,3 +396,149 @@ def test_duplicate_detection_in_file_and_admin_user_management(client, seed_user
     )
     assert bad_file.status_code == 400
     assert bad_file.get_json()["error"]["code"] == "INVALID_FILE_TYPE"
+
+
+def test_safe_department_deletion_rules(app, client, seed_users):
+    from datetime import date, time, timedelta
+    from app.extensions import db
+    from app.models.base import utcnow
+    from app.models import (
+        AcademicResource,
+        AcademicResourceStatus,
+        AcademicResourceType,
+        AuditLog,
+        Bulletin,
+        BulletinStatus,
+        BulletinType,
+        Complaint,
+        ComplaintCategory,
+        ComplaintStatus,
+        Department,
+        ServiceRequest,
+        ServiceRequestStatus,
+        User,
+    )
+
+    student_token = _login(client, seed_users["student_email"], "Campus@1234")
+    hod_token = _login(client, seed_users["hod_email"], "Campus@1234")
+    admin_token = _login(client, seed_users["admin_email"], "Campus@1234")
+
+    # Create a temporary test department
+    temp_resp = client.post(
+        "/api/v1/departments/",
+        headers=_auth(admin_token),
+        json={"code": "TMP", "name": "Temporary Dept"},
+    )
+    assert temp_resp.status_code == 201
+    temp_id = temp_resp.get_json()["data"]["department"]["id"]
+
+    # Non-admins cannot delete
+    assert client.delete(f"/api/v1/departments/{temp_id}", headers=_auth(student_token)).status_code == 403
+    assert client.delete(f"/api/v1/departments/{temp_id}", headers=_auth(hod_token)).status_code == 403
+
+    # Active department cannot be deleted
+    active_del = client.delete(f"/api/v1/departments/{temp_id}", headers=_auth(admin_token))
+    assert active_del.status_code == 400
+    assert active_del.get_json()["error"]["code"] == "DEPARTMENT_ACTIVE"
+
+    # Deactivate CSE (has student, lecturer, HOD) -> still blocked with 409
+    cse_id = seed_users["department_id"]
+    assert client.patch(
+        f"/api/v1/departments/{cse_id}",
+        headers=_auth(admin_token),
+        json={"is_active": False},
+    ).status_code == 200
+    cse_del = client.delete(f"/api/v1/departments/{cse_id}", headers=_auth(admin_token))
+    assert cse_del.status_code == 409
+    assert cse_del.get_json()["error"]["code"] == "DEPARTMENT_IN_USE"
+    assert cse_del.get_json()["error"]["details"]["students"] >= 1
+    assert cse_del.get_json()["error"]["details"]["faculty"] >= 1
+    assert cse_del.get_json()["error"]["details"]["hods"] >= 1
+
+    # Deactivate TMP and test blocking by academic_resources, service_requests, bulletins, complaints
+    assert client.patch(
+        f"/api/v1/departments/{temp_id}",
+        headers=_auth(admin_token),
+        json={"is_active": False},
+    ).status_code == 200
+
+    with app.app_context():
+        admin_id = User.query.filter_by(email=seed_users["admin_email"]).first().id
+        stu_id = User.query.filter_by(email=seed_users["student_email"]).first().id
+        ar = AcademicResource(
+            uploader_id=admin_id,
+            department_id=temp_id,
+            semester=1,
+            subject_name="Temp",
+            title="Temp Note",
+            description="Temp",
+            resource_type=AcademicResourceType.NOTES,
+            file_filename="temp_note_unique_1.pdf",
+            original_filename="temp.pdf",
+            file_extension=".pdf",
+            file_size_bytes=100,
+            mime_type="application/pdf",
+            status=AcademicResourceStatus.REMOVED,
+        )
+        sr = ServiceRequest(
+            requester_id=stu_id,
+            department_id=temp_id,
+            title="Temp Request",
+            organizing_team="Team",
+            purpose="Test",
+            event_description="Desc",
+            event_date=date(2027, 1, 10),
+            start_time=time(9, 0),
+            end_time=time(10, 0),
+            letter_filename="temp_letter_unique_1.pdf",
+            status=ServiceRequestStatus.CANCELLED,
+        )
+        bl = Bulletin(
+            author_id=admin_id,
+            content_type=BulletinType.NOTICE,
+            title="Temp Notice",
+            description="Desc",
+            category="ACADEMIC",
+            department_id=temp_id,
+            target_audience="DEPARTMENT",
+            expires_at=utcnow() + timedelta(days=7),
+            status=BulletinStatus.PUBLISHED,
+        )
+        cp = Complaint(
+            reporter_id=stu_id,
+            title="Temp Complaint",
+            description="Desc",
+            category=ComplaintCategory.OTHER,
+            assigned_department_id=temp_id,
+            status=ComplaintStatus.SUBMITTED,
+        )
+        db.session.add_all([ar, sr, bl, cp])
+        db.session.commit()
+        ar_id, sr_id, bl_id, cp_id = ar.id, sr.id, bl.id, cp.id
+
+    blocked = client.delete(f"/api/v1/departments/{temp_id}", headers=_auth(admin_token))
+    assert blocked.status_code == 409
+    details = blocked.get_json()["error"]["details"]
+    assert details["academic_resources"] == 1
+    assert details["service_requests"] == 1
+    assert details["bulletins"] == 1
+    assert details["complaints"] == 1
+
+    # Clean up temporary linked records so TMP can be permanently deleted
+    with app.app_context():
+        db.session.delete(db.session.get(AcademicResource, ar_id))
+        db.session.delete(db.session.get(ServiceRequest, sr_id))
+        db.session.delete(db.session.get(Bulletin, bl_id))
+        db.session.delete(db.session.get(Complaint, cp_id))
+        db.session.commit()
+
+    ok_del = client.delete(f"/api/v1/departments/{temp_id}", headers=_auth(admin_token))
+    assert ok_del.status_code == 200
+    assert ok_del.get_json()["data"]["deleted_department"]["code"] == "TMP"
+
+    # Confirm permanently gone and audited; CSE still intact
+    assert client.delete(f"/api/v1/departments/{temp_id}", headers=_auth(admin_token)).status_code == 404
+    with app.app_context():
+        assert db.session.get(Department, temp_id) is None
+        assert db.session.get(Department, cse_id) is not None
+        assert AuditLog.query.filter_by(action="DEPARTMENT_DELETED", entity_id=str(temp_id)).first() is not None

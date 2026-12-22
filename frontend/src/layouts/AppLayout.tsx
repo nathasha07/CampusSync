@@ -5,6 +5,7 @@ import {
   Activity,
   AlertCircle,
   Bell,
+  BookOpen,
   Building2,
   Car,
   ClipboardCheck,
@@ -108,6 +109,14 @@ export function AppLayout({ title, children }: AppLayoutProps) {
             <NavLink to="/services" className={navClass} onClick={() => setSidebarOpen(false)}>
               <ClipboardCheck className="w-4 h-4" />
               Service Booking
+            </NavLink>
+            <NavLink
+              to="/academic-resources"
+              className={navClass}
+              onClick={() => setSidebarOpen(false)}
+            >
+              <BookOpen className="w-4 h-4" />
+              Academic Resources
             </NavLink>
             <NavLink to="/profile" className={navClass} onClick={() => setSidebarOpen(false)}>
               <UserCircle className="w-4 h-4" />

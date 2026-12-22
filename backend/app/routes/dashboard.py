@@ -6,6 +6,8 @@ from sqlalchemy import func
 from app.extensions import db
 from app.middleware.auth import require_auth
 from app.models import (
+    AcademicResource,
+    AcademicResourceStatus,
     Bulletin,
     BulletinStatus,
     BulletinType,
@@ -190,7 +192,14 @@ def _build_student_summary(user: User) -> dict:
             "pending_service_requests": ServiceRequest.query.filter_by(
                 requester_id=user.id, status=ServiceRequestStatus.PENDING
             ).count(),
-            "academic_resources": 0,
+            "academic_resources": (
+                AcademicResource.query.filter_by(
+                    department_id=dept.id,
+                    status=AcademicResourceStatus.ACTIVE,
+                ).count()
+                if dept is not None
+                else 0
+            ),
         },
     }
 

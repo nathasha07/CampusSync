@@ -1,7 +1,7 @@
 # CampusSync – Project Progress Tracker
 
 ## Current Phase
-**Phase 10 – Campus Service Booking** (Completed — awaiting approval for Phase 11)
+**Phase 11 – Academic Resources** (Completed — awaiting approval for Phase 12)
 
 ---
 
@@ -36,45 +36,52 @@
   - Built `/api/v1/services/*` routes implementing the single-stage Student -> Assigned Active HOD workflow (no tutor or principal stages), mandatory non-empty rejection reason, decision timestamps & audit history, authenticated PDF preview/download (`Cache-Control: no-store`, `X-Content-Type-Options: nosniff`), read-only Admin oversight for requests & PDFs, and Admin catalogue management.
   - Replaced placeholder `0`s in `dashboard.py` with live service request counts for Student, HOD, and Admin dashboards.
   - Built `ServiceBookingPage` (`/services`) with role-aware views, authenticated blob PDF preview modal, mandatory rejection reason modal, and Admin Service Catalogue tab, wired into `App.tsx` and `AppLayout.tsx`.
+  - Committed checkpoint: `f67f16d Complete Phase 10 - Campus Service Booking` (not pushed).
+- **Phase 11 – Academic Resources**
+  - Created `academic_resources` and `academic_resource_reports` tables via Alembic migration `e696c8a1009f` (chained from `112d33e47bfb`; MySQL now has 31 tables).
+  - Added `save_uploaded_academic_file()` and `_validate_ooxml_zip()` in `app/utils/uploads.py` validating PDF, JPG/JPEG, PNG, DOCX, PPTX, and TXT up to **10 MB** with magic-byte checks, UTF-8/non-binary TXT validation, and stdlib ZIP/OOXML structure, entry-count, path-traversal, encryption, uncompressed-size, and compression-ratio guards (zero new dependencies).
+  - Built `/api/v1/academic-resources/*` routes for upload (all authenticated roles), metadata edit/soft-remove (uploader or Admin), Admin restore, search/filtering (`department_id`, `semester`, `resource_type`, `subject`, `q`, `scope=all|mine`), subject-wise listing (`/subjects`), uploader privacy (no email/phone exposure), authenticated download (`download_count` atomic increment) and inline PDF preview (`?preview=1`), duplicate/self-report guards, and Admin-only moderation queue with in-app notifications and audit logs.
+  - Replaced Student dashboard `academic_resources: 0` with live count of active resources in that student's department.
+  - Built `AcademicResourcesPage` (`/academic-resources`) with `Resource Library`, `My Uploads`, and Admin-only `Moderation Queue` tabs, subject grouping toggle, upload/edit/report/moderation modals, and authenticated PDF preview modal, wired into `App.tsx` and `AppLayout.tsx`.
 
 ---
 
 ## Pending Tasks
-- **Phase 11 – Academic Resources** (Next, awaiting approval)
-  - Upload, subject-wise organization, department/semester filters, search, download, moderation, and tests.
+- **Phase 12 – Campus Map** (Not implemented — previous prototype rolled back cleanly; awaiting fresh implementation)
+
+## Additional Admin Enhancements (Completed)
+- **Safe Delete Department (`DELETE /api/v1/departments/<dept_id>`)**
+  - Administrator-only permanent deletion strictly for **inactive** departments with zero linked records across all 6 tables (`student_profiles`, `faculty_profiles` including HOD count, `academic_resources`, `service_requests`, `bulletins`, `complaints`).
+  - Frontend confirmation dialog in `DepartmentsPage.tsx` (Activate/Deactivate preserved untouched) with backend & frontend tests (`DepartmentsPage.test.tsx`, `test_safe_department_deletion_rules`).
 
 ---
 
-## Files Created (Phase 10)
-- `backend/app/models/service_booking.py`
-- `backend/app/services/service_booking_service.py`
-- `backend/app/routes/services.py`
-- `backend/migrations/versions/112d33e47bfb_add_campus_service_booking_tables.py`
-- `backend/tests/test_service_booking.py`
-- `frontend/src/types/serviceBooking.ts`
-- `frontend/src/services/serviceBookingService.ts`
-- `frontend/src/pages/ServiceBookingPage.tsx`
-- `frontend/src/pages/ServiceBookingPage.test.tsx`
+## Files Created (Phase 11)
+- `backend/app/models/academic_resource.py`
+- `backend/app/services/academic_resource_service.py`
+- `backend/app/routes/academic_resources.py`
+- `backend/migrations/versions/e696c8a1009f_add_academic_resources_tables.py`
+- `backend/tests/test_academic_resources.py`
+- `frontend/src/types/academicResource.ts`
+- `frontend/src/services/academicResourceService.ts`
+- `frontend/src/pages/AcademicResourcesPage.tsx`
+- `frontend/src/pages/AcademicResourcesPage.test.tsx`
 
-## Files Modified (Phase 10)
-- `backend/app/models/__init__.py` (exported Service Booking models/enums)
-- `backend/app/routes/__init__.py` (mounted `services_bp` at `/api/v1/services`)
-- `backend/app/utils/uploads.py` (added PDF-only `save_uploaded_pdf()`)
-- `backend/app/services/admin_user_service.py` (enforced one active HOD per department)
-- `backend/app/services/import_service.py` (enforced one active HOD per department on Excel import)
-- `backend/app/cli.py` (added idempotent `flask seed-services` command)
-- `backend/app/routes/dashboard.py` (live Student, HOD, and Admin service request counts)
-- `backend/tests/test_admin_imports.py` (updated synthetic fixture faculty `Jamil` from `CSE` to `IT` to satisfy one-active-HOD-per-department rule)
-- `frontend/src/App.tsx` (added `/services` protected route)
-- `frontend/src/layouts/AppLayout.tsx` (added `Service Booking` nav link)
+## Files Modified (Phase 11)
+- `backend/app/models/__init__.py` (exported Academic Resources models/enums)
+- `backend/app/routes/__init__.py` (mounted `academic_resources_bp` at `/api/v1/academic-resources`)
+- `backend/app/utils/uploads.py` (added `save_uploaded_academic_file()` and `_validate_ooxml_zip()`)
+- `backend/app/routes/dashboard.py` (live department-scoped Student `academic_resources` count)
+- `frontend/src/App.tsx` (added `/academic-resources` protected route)
+- `frontend/src/layouts/AppLayout.tsx` (added `Academic Resources` nav link)
 
 ## Database Changes
-- Applied Alembic migration `112d33e47bfb` (down_revision `0c49c0353dd7`) to MySQL `campussync_db`: added `campus_services`, `service_requests`, `service_request_items`, and `service_request_history` (29 tables total) and seeded 13 default services.
+- Applied Alembic migration `e696c8a1009f` (down_revision `112d33e47bfb`) to MySQL `campussync_db`: added `academic_resources` and `academic_resource_reports` (31 tables total).
 
 ## Test Results
-- Backend Pytest (`python -m pytest -v`): **33/33 passed** (50.42s).
-- Frontend Vitest (`npm test`): **14/14 passed** across 11 test files (23.60s).
-- Frontend Build (`npm run build`): **Passed** (`tsc -b && vite build`).
+- Backend Pytest (`python -m pytest -v`): **35/35 passed** (30.93s).
+- Frontend Vitest (`npm test`): **16/16 passed** across 12 test files (15.25s).
+- Frontend Build (`npm run build`): **Passed** (`tsc -b && vite build`, 5.36s).
 
 ## Decisions Confirmed by User
-- Phase 10 decisions: Admin read-only access to service request PDFs; only assigned active HOD approves/rejects; PDF-only 5 MB uploads; exactly one active HOD per department; 13 seeded default services.
+- Phase 11 decisions: Support PDF, JPG/JPEG, PNG, DOCX, PPTX, TXT (max 10 MB, content-validated); all authenticated roles can upload; uploaders edit/remove own files and Admins moderate all; Student dashboard counts active resources in the student's department.

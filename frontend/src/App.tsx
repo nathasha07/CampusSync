@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import { ThemeProvider } from "./context/ThemeContext";
+import { AcademicResourcesPage } from "./pages/AcademicResourcesPage";
 import { CampusBulletinPage } from "./pages/CampusBulletinPage";
 import { ChangePasswordPage } from "./pages/ChangePasswordPage";
 import { ComplaintsPage } from "./pages/ComplaintsPage";
@@ -107,6 +108,14 @@ export function App() {
                 element={
                   <ProtectedRoute>
                     <ServiceBookingPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/academic-resources"
+                element={
+                  <ProtectedRoute>
+                    <AcademicResourcesPage />
                   </ProtectedRoute>
                 }
               />
