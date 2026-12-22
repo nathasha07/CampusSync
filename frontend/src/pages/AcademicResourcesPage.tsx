@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BookOpen,
+  CheckCircle2,
+  Clock,
   Download,
   Edit3,
   Eye,
@@ -30,6 +32,7 @@ import {
   restoreAcademicResource,
   updateAcademicResource,
   uploadAcademicResource,
+  verifyAcademicResource,
 } from "../services/academicResourceService";
 import {
   ACADEMIC_RESOURCE_TYPE_LABELS,
@@ -106,6 +109,10 @@ export function AcademicResourcesPage() {
   const [previewTitle, setPreviewTitle] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+
+  // Admin verification modal (Phase 14)
+  const [verifyTarget, setVerifyTarget] = useState<AcademicResource | null>(null);
+  const [verifyNote, setVerifyNote] = useState("");
 
   useEffect(() => {
     return () => {
@@ -253,6 +260,24 @@ export function AcademicResourcesPage() {
       setFeedback({ type: "error", text: extractApiErrorMessage(err, "Restore failed.") }),
   });
 
+  const verifyMutation = useMutation({
+    mutationFn: () => verifyAcademicResource(verifyTarget!.id, verifyNote.trim()),
+    onSuccess: (res) => {
+      setFeedback({
+        type: "success",
+        text: res.reputation_awarded
+          ? "Resource verified and reputation points awarded to the student uploader."
+          : "Resource verified (no additional reputation points were awarded).",
+      });
+      setVerifyTarget(null);
+      setVerifyNote("");
+      invalidateAll();
+      queryClient.invalidateQueries({ queryKey: ["reputation"] });
+    },
+    onError: (err) =>
+      setFeedback({ type: "error", text: extractApiErrorMessage(err, "Verification failed.") }),
+  });
+
   const reportMutation = useMutation({
     mutationFn: () => reportAcademicResource(reportTarget!.id, reportReason.trim()),
     onSuccess: () => {
@@ -360,10 +385,20 @@ export function AcademicResourcesPage() {
                 {item.department ? ` • ${item.department.code}` : ""}
               </p>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
               <span className="rounded-full bg-slate-100 dark:bg-slate-800 px-2 py-0.5 text-[11px] font-medium">
                 {ACADEMIC_RESOURCE_TYPE_LABELS[item.resource_type]}
               </span>
+              {item.status === "ACTIVE" &&
+                (item.is_verified ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[11px] font-semibold">
+                    <CheckCircle2 className="w-3 h-3" /> Verified
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 px-2 py-0.5 text-[11px] font-medium">
+                    <Clock className="w-3 h-3" /> Pending Verification
+                  </span>
+                ))}
               {item.status === "REMOVED" && (
                 <span className="rounded-full bg-rose-50 dark:bg-rose-950 text-rose-700 dark:text-rose-300 px-2 py-0.5 text-[11px] font-semibold">
                   REMOVED
@@ -386,6 +421,12 @@ export function AcademicResourcesPage() {
               {item.uploader_role ? ")" : ""}
             </span>
           </div>
+
+          {item.is_verified && item.verification_note && (
+            <p className="text-[11px] rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-2.5 py-1.5">
+              Verification note: {item.verification_note}
+            </p>
+          )}
 
           {item.moderation_note && item.status === "REMOVED" && (
             <p className="text-[11px] rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 px-2.5 py-1.5">
@@ -417,6 +458,22 @@ export function AcademicResourcesPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
+            {isAdmin &&
+              item.status === "ACTIVE" &&
+              !item.is_verified &&
+              item.uploader_id !== user?.id && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVerifyNote("");
+                    setVerifyTarget(item);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 px-2 py-1 text-xs font-medium hover:bg-emerald-100 dark:hover:bg-emerald-900/50"
+                >
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Verify
+                </button>
+              )}
             {canManage && (
               <>
                 <button
@@ -1061,6 +1118,74 @@ export function AcademicResourcesPage() {
                 className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
               >
                 Confirm Decision
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Admin Verification Modal (Phase 14) */}
+      {verifyTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (verifyNote.trim().length > 500) {
+                setFeedback({
+                  type: "error",
+                  text: "Verification note must be 500 characters or fewer.",
+                });
+                return;
+              }
+              verifyMutation.mutate();
+            }}
+            className="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold">Verify Academic Resource</h3>
+              <button
+                type="button"
+                onClick={() => setVerifyTarget(null)}
+                aria-label="Close verify modal"
+              >
+                <X className="w-5 h-5 text-slate-400" />
+              </button>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400">
+              {verifyTarget.title} — uploaded by {verifyTarget.uploader_name}
+              {verifyTarget.uploader_role ? ` (${verifyTarget.uploader_role})` : ""}.
+            </p>
+            <div className="space-y-1">
+              <label
+                htmlFor="verify-resource-note"
+                className="text-xs font-medium text-slate-700 dark:text-slate-300 block"
+              >
+                Optional Verification Note ({verifyNote.length}/500)
+              </label>
+              <textarea
+                id="verify-resource-note"
+                rows={3}
+                maxLength={500}
+                value={verifyNote}
+                onChange={(e) => setVerifyNote(e.target.value)}
+                placeholder="Optional note confirming quality or syllabus relevance"
+                className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setVerifyTarget(null)}
+                className="rounded-lg border border-slate-300 dark:border-slate-700 px-4 py-2 text-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={verifyMutation.isPending}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                {verifyMutation.isPending ? "Verifying..." : "Confirm Verify"}
               </button>
             </div>
           </form>

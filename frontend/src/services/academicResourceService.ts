@@ -89,6 +89,16 @@ export async function restoreAcademicResource(
   return response.data.data.resource;
 }
 
+export async function verifyAcademicResource(
+  resourceId: number,
+  note?: string
+): Promise<{ resource: AcademicResource; reputation_awarded: boolean }> {
+  const response = await apiClient.post<
+    ApiResponse<{ resource: AcademicResource; reputation_awarded: boolean }>
+  >(`/academic-resources/${resourceId}/verify`, { note: note || "" });
+  return response.data.data;
+}
+
 export async function reportAcademicResource(
   resourceId: number,
   reason: string

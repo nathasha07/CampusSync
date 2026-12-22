@@ -35,6 +35,17 @@ from app.models.lost_found import (
     LostFoundType,
 )
 from app.models.notification import Notification
+from app.models.reputation import (
+    Badge,
+    BadgeCategory,
+    BadgeCriteriaType,
+    BadgeHistoryAction,
+    ContributionEvent,
+    ContributionStatus,
+    ReputationRule,
+    UserBadge,
+    UserBadgeHistory,
+)
 from app.models.resource import (
     ExchangePreference,
     ReportStatus,
@@ -71,6 +82,10 @@ __all__ = [
     "AcademicResourceStatus",
     "AcademicResourceType",
     "AuditLog",
+    "Badge",
+    "BadgeCategory",
+    "BadgeCriteriaType",
+    "BadgeHistoryAction",
     "Bulletin",
     "BulletinRead",
     "BulletinStatus",
@@ -84,6 +99,8 @@ __all__ = [
     "ComplaintCategory",
     "ComplaintHistory",
     "ComplaintStatus",
+    "ContributionEvent",
+    "ContributionStatus",
     "CredentialReport",
     "DEFAULT_CAMPUS_SERVICES",
     "Department",
@@ -103,6 +120,7 @@ __all__ = [
     "NoticePriority",
     "Notification",
     "ReportStatus",
+    "ReputationRule",
     "ResourceCategory",
     "ResourceCondition",
     "ResourceListing",
@@ -123,5 +141,7 @@ __all__ = [
     "StudentProfile",
     "SystemRole",
     "User",
+    "UserBadge",
+    "UserBadgeHistory",
     "UserProfile",
 ]

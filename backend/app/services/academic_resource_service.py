@@ -15,6 +15,7 @@ from app.models.department import Department
 from app.models.resource import ReportStatus
 from app.models.user import SystemRole, User
 from app.services.notification_service import create_notifications_for_users
+from app.services.reputation_service import award_automated_contribution
 from app.utils.audit import record_audit_log
 from app.utils.errors import APIError
 from app.utils.uploads import delete_uploaded_file, save_uploaded_academic_file
@@ -306,15 +307,115 @@ def update_academic_resource(
             AcademicResourceType, data.get("resource_type", ""), "resource_type"
         )
 
+    verification_reset = False
+    if resource.is_verified:
+        resource.is_verified = False
+        resource.verified_by_id = None
+        resource.verified_at = None
+        resource.verification_note = None
+        verification_reset = True
+
     record_audit_log(
         action="ACADEMIC_RESOURCE_UPDATED",
         actor_user_id=actor.id,
         entity_type="academic_resource",
         entity_id=resource.id,
-        details={"updated_keys": sorted(data.keys())},
+        details={
+            "updated_keys": sorted(data.keys()),
+            "verification_reset": verification_reset,
+        },
     )
     db.session.commit()
     return resource
+
+
+def verify_academic_resource(
+    resource_id: int,
+    admin: User,
+    note: str = "",
+) -> dict:
+    """Administrator verifies an ACTIVE academic resource; awards +20 once to student uploader."""
+    if admin.role != SystemRole.ADMINISTRATOR:
+        raise APIError(
+            "Only administrators can verify academic resources.",
+            status_code=403,
+            code="FORBIDDEN",
+        )
+
+    resource = AcademicResource.query.filter_by(id=resource_id).with_for_update().first()
+    if resource is None:
+        raise APIError("Academic resource not found.", status_code=404, code="NOT_FOUND")
+    if resource.status != AcademicResourceStatus.ACTIVE:
+        raise APIError(
+            "Only ACTIVE academic resources can be verified.",
+            status_code=400,
+            code="INVALID_STATE",
+        )
+    if resource.uploader_id == admin.id:
+        raise APIError(
+            "You cannot verify your own uploaded resource.",
+            status_code=400,
+            code="SELF_VERIFICATION_BLOCKED",
+        )
+    if resource.is_verified:
+        raise APIError(
+            "This academic resource is already verified.",
+            status_code=409,
+            code="ALREADY_VERIFIED",
+        )
+
+    if note is not None and not isinstance(note, str):
+        raise APIError(
+            "Verification note must be a string.",
+            status_code=422,
+            code="VALIDATION_ERROR",
+        )
+    stripped_note = (note or "").strip()
+    if len(stripped_note) > 500:
+        raise APIError(
+            "Verification note must be 500 characters or fewer.",
+            status_code=422,
+            code="VALIDATION_ERROR",
+        )
+    clean_note = stripped_note or None
+    resource.is_verified = True
+    resource.verified_by_id = admin.id
+    resource.verified_at = utcnow()
+    resource.verification_note = clean_note
+
+    award_event = award_automated_contribution(
+        rule_code="ACADEMIC_RESOURCE_VERIFIED",
+        recipient=resource.uploader,
+        source_entity_type="academic_resource",
+        source_entity_id=resource.id,
+        summary=f"Verified academic resource: {resource.title}",
+        actor_user_id=admin.id,
+    )
+
+    create_notifications_for_users(
+        [resource.uploader_id],
+        category="ACADEMIC_RESOURCE",
+        title=f"Resource Verified: {resource.title}",
+        message=clean_note[:240] if clean_note else "Your uploaded resource was verified by an administrator.",
+        link_path="/academic-resources",
+    )
+    record_audit_log(
+        action="ACADEMIC_RESOURCE_VERIFIED",
+        actor_user_id=admin.id,
+        entity_type="academic_resource",
+        entity_id=resource.id,
+        details={
+            "uploader_id": resource.uploader_id,
+            "note": clean_note,
+            "reputation_awarded": award_event is not None,
+        },
+    )
+    db.session.commit()
+    return {
+        "resource": resource,
+        "reputation_awarded": award_event is not None,
+        "contribution_event": award_event,
+    }
 
 
 def remove_academic_resource(

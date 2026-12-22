@@ -19,6 +19,7 @@ from app.services.academic_resource_service import (
     restore_academic_resource,
     update_academic_resource,
     upload_academic_resource,
+    verify_academic_resource,
 )
 from app.utils.errors import APIError
 
@@ -105,6 +106,40 @@ def restore_resource(resource_id: int):
         resource_id, g.current_user, note=payload.get("note", "")
     )
     return jsonify({"success": True, "data": {"resource": resource.to_dict()}}), 200
+
+
+@academic_resources_bp.post("/<int:resource_id>/verify")
+@require_roles(SystemRole.ADMINISTRATOR)
+def verify_resource(resource_id: int):
+    """Verify an active academic resource and award student uploader once (ADMINISTRATOR only)."""
+    raw_payload = request.get_json(silent=True)
+    if raw_payload is None:
+        payload = {}
+    elif not isinstance(raw_payload, dict):
+        raise APIError(
+            "Request body must be a JSON object.",
+            status_code=422,
+            code="VALIDATION_ERROR",
+        )
+    else:
+        payload = raw_payload
+    result = verify_academic_resource(
+        resource_id=resource_id,
+        admin=g.current_user,
+        note=payload.get("note", ""),
+    )
+    return (
+        jsonify(
+            {
+                "success": True,
+                "data": {
+                    "resource": result["resource"].to_dict(),
+                    "reputation_awarded": result["reputation_awarded"],
+                },
+            }
+        ),
+        200,
+    )
 
 
 @academic_resources_bp.get("/<int:resource_id>/download")

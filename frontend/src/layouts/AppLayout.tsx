@@ -4,6 +4,7 @@ import { Link, NavLink } from "react-router-dom";
 import {
   Activity,
   AlertCircle,
+  Award,
   Bell,
   BookOpen,
   Building2,
@@ -127,6 +128,14 @@ export function AppLayout({ title, children }: AppLayoutProps) {
               <MapIcon className="w-4 h-4" />
               Campus Map
             </NavLink>
+            <NavLink
+              to="/reputation"
+              className={navClass}
+              onClick={() => setSidebarOpen(false)}
+            >
+              <Award className="w-4 h-4" />
+              Reputation
+            </NavLink>
             <NavLink to="/profile" className={navClass} onClick={() => setSidebarOpen(false)}>
               <UserCircle className="w-4 h-4" />
               My Profile
@@ -183,6 +192,14 @@ export function AppLayout({ title, children }: AppLayoutProps) {
               >
                 <MapIcon className="w-4 h-4" />
                 Campus Map Admin
+              </NavLink>
+              <NavLink
+                to="/admin/reputation"
+                className={navClass}
+                onClick={() => setSidebarOpen(false)}
+              >
+                <Award className="w-4 h-4" />
+                Reputation Admin
               </NavLink>
             </div>
           </div>

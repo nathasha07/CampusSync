@@ -14,10 +14,12 @@ import { LoginPage } from "./pages/LoginPage";
 import { LostFoundPage } from "./pages/LostFoundPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { ProfilePage } from "./pages/ProfilePage";
+import { ReputationPage } from "./pages/ReputationPage";
 import { ResourceExchangePage } from "./pages/ResourceExchangePage";
 import { RideSharingPage } from "./pages/RideSharingPage";
 import { ServiceBookingPage } from "./pages/ServiceBookingPage";
 import { AdminCampusMapPage } from "./pages/admin/AdminCampusMapPage";
+import { AdminReputationPage } from "./pages/admin/AdminReputationPage";
 import { AdminUsersPage } from "./pages/admin/AdminUsersPage";
 import { DepartmentsPage } from "./pages/admin/DepartmentsPage";
 import { ExcelImportPage } from "./pages/admin/ExcelImportPage";
@@ -130,6 +132,14 @@ export function App() {
                 }
               />
               <Route
+                path="/reputation"
+                element={
+                  <ProtectedRoute>
+                    <ReputationPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/admin/departments"
                 element={
                   <ProtectedRoute allowedRoles={["ADMINISTRATOR"]}>
@@ -158,6 +168,14 @@ export function App() {
                 element={
                   <ProtectedRoute allowedRoles={["ADMINISTRATOR"]}>
                     <AdminCampusMapPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/admin/reputation"
+                element={
+                  <ProtectedRoute allowedRoles={["ADMINISTRATOR"]}>
+                    <AdminReputationPage />
                   </ProtectedRoute>
                 }
               />

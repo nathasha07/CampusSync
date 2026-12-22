@@ -220,3 +220,95 @@ def test_report_and_admin_moderation_rbac(client, seed_users):
         "listings"
     ]
     assert all(item["id"] != listing_id for item in browse)
+
+
+def test_resource_request_exposes_listing_preference_for_all_types_and_removed(
+    app, client, seed_users
+):
+    from app.models.resource import ResourceRequest, ResourceRequestStatus
+
+    owner_token = _login(client, seed_users["student_email"], "Campus@1234")
+    requester_token = _login(client, seed_users["lecturer_email"], "Campus@1234")
+    admin_token = _login(client, seed_users["admin_email"], "Campus@1234")
+
+    for pref in ("LEND", "EXCHANGE", "GIVE_AWAY"):
+        listing_id = client.post(
+            "/api/v1/resources/",
+            headers=_auth(owner_token),
+            json={
+                "title": f"{pref} Item",
+                "description": f"Testing preference {pref}",
+                "category": "BOOKS",
+                "condition": "GOOD",
+                "preference": pref,
+            },
+        ).get_json()["data"]["listing"]["id"]
+
+        created_req = client.post(
+            f"/api/v1/resources/{listing_id}/requests",
+            headers=_auth(requester_token),
+            json={"message": f"Requesting {pref} item"},
+        )
+        assert created_req.status_code == 201
+        req_data = created_req.get_json()["data"]["request"]
+        assert req_data["listing_preference"] == pref
+        req_id = req_data["id"]
+
+        mine_reqs = client.get(
+            "/api/v1/resources/requests/mine", headers=_auth(requester_token)
+        ).get_json()["data"]["requests"]
+        assert next(r for r in mine_reqs if r["id"] == req_id)["listing_preference"] == pref
+
+        inc_reqs = client.get(
+            "/api/v1/resources/requests/incoming", headers=_auth(owner_token)
+        ).get_json()["data"]["requests"]
+        assert next(r for r in inc_reqs if r["id"] == req_id)["listing_preference"] == pref
+
+        decided = client.post(
+            f"/api/v1/resources/requests/{req_id}/decide",
+            headers=_auth(owner_token),
+            json={"action": "APPROVE"},
+        ).get_json()["data"]["request"]
+        assert decided["listing_preference"] == pref
+
+        # Confirm removed listing still preserves listing_preference safely
+        if pref == "GIVE_AWAY":
+            rep_id = client.post(
+                f"/api/v1/resources/{listing_id}/report",
+                headers=_auth(requester_token),
+                json={"reason": "Moderation check"},
+            ).get_json()["data"]["report"]["id"]
+            assert (
+                client.post(
+                    f"/api/v1/resources/admin/reports/{rep_id}/resolve",
+                    headers=_auth(admin_token),
+                    json={"status": "RESOLVED", "remove_listing": True},
+                ).status_code
+                == 200
+            )
+            after_remove = client.get(
+                "/api/v1/resources/requests/mine", headers=_auth(requester_token)
+            ).get_json()["data"]["requests"]
+            removed_req = next(r for r in after_remove if r["id"] == req_id)
+            assert removed_req["listing_status"] == "REMOVED"
+            assert removed_req["listing_preference"] == "GIVE_AWAY"
+
+            # Recipient can still confirm receipt on removed GIVE_AWAY listing
+            done = client.post(
+                f"/api/v1/resources/requests/{req_id}/complete",
+                headers=_auth(requester_token),
+            )
+            assert done.status_code == 200
+            assert done.get_json()["data"]["request"]["listing_preference"] == "GIVE_AWAY"
+            assert done.get_json()["data"]["request"]["status"] == "COMPLETED"
+
+    # Defensive check: detached request with no listing returns None safely
+    with app.app_context():
+        detached = ResourceRequest(
+            id=999,
+            listing_id=999,
+            requester_id=1,
+            message="Detached",
+            status=ResourceRequestStatus.PENDING,
+        )
+        assert detached.to_dict()["listing_preference"] is None

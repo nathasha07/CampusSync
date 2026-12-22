@@ -43,6 +43,9 @@ export interface AcademicResource {
   can_preview_pdf: boolean;
   download_count: number;
   status: AcademicResourceStatus;
+  is_verified: boolean;
+  verified_at: string | null;
+  verification_note: string | null;
   moderation_note: string | null;
   moderated_at: string | null;
   created_at: string | null;

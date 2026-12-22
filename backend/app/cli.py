@@ -7,6 +7,7 @@ from sqlalchemy import func
 from app.extensions import db
 from app.models.user import SystemRole, User, UserProfile
 from app.data.coet_campus_map_seed import seed_coet_campus_map
+from app.data.reputation_seed import seed_reputation_defaults
 from app.services.service_booking_service import seed_default_services
 from app.utils.audit import record_audit_log
 from app.utils.security import hash_password, validate_password_strength
@@ -74,4 +75,14 @@ def register_cli_commands(app: Flask) -> None:
             f"rooms +{stats['rooms_created']} (skipped {stats['rooms_skipped']}), "
             f"overview_svg +{stats['overview_svg_uploaded']}, "
             f"floor_svgs +{stats['floor_svgs_uploaded']}."
+        )
+
+    @app.cli.command("seed-reputation")
+    def seed_reputation_command() -> None:
+        """Idempotently seed the 7 reputation rules and 9 badges (no historical backfill)."""
+        stats = seed_reputation_defaults(commit=True)
+        click.echo(
+            "Reputation seed complete: "
+            f"rules +{stats['rules_created']} (skipped {stats['rules_skipped']}), "
+            f"badges +{stats['badges_created']} (skipped {stats['badges_skipped']})."
         )

@@ -19,6 +19,7 @@ from app.models.resource import (
     ResourceStatus,
 )
 from app.models.user import SystemRole, User
+from app.services.reputation_service import record_resource_exchange_awards
 from app.utils.audit import record_audit_log
 from app.utils.errors import APIError
 from app.utils.uploads import delete_uploaded_file, save_uploaded_image
@@ -346,16 +347,29 @@ def decide_resource_request(
 
 
 def mark_request_returned(request_id: int, owner: User) -> ResourceRequest:
-    """Mark an approved request as returned and restore listing availability."""
-    req = db.session.get(ResourceRequest, request_id)
+    """Owner confirms return of an approved LEND request and triggers reputation logic."""
+    req = ResourceRequest.query.filter_by(id=request_id).with_for_update().first()
     if req is None:
         raise APIError("Resource request not found.", status_code=404, code="NOT_FOUND")
 
-    if req.listing.owner_id != owner.id:
+    listing = (
+        ResourceListing.query.filter_by(id=req.listing_id).with_for_update().first()
+    )
+    if listing is None:
+        raise APIError("Resource listing not found.", status_code=404, code="NOT_FOUND")
+
+    if listing.owner_id != owner.id:
         raise APIError(
             "Only the resource owner can mark a resource as returned.",
             status_code=403,
             code="FORBIDDEN",
+        )
+
+    if listing.preference != ExchangePreference.LEND:
+        raise APIError(
+            "Only LEND requests can be marked returned. Use completion confirmation for EXCHANGE or GIVE_AWAY.",
+            status_code=400,
+            code="INVALID_STATE",
         )
 
     if req.status != ResourceRequestStatus.APPROVED:
@@ -365,12 +379,170 @@ def mark_request_returned(request_id: int, owner: User) -> ResourceRequest:
             code="INVALID_STATE",
         )
 
+    now = utcnow()
+    listing_removed = listing.status == ResourceStatus.REMOVED
     req.status = ResourceRequestStatus.RETURNED
-    req.returned_at = utcnow()
-    if req.listing.status != ResourceStatus.REMOVED:
-        req.listing.status = ResourceStatus.AVAILABLE
+    req.owner_confirmed_at = now
+    req.returned_at = now
+    req.completed_at = now
+    if not listing_removed:
+        listing.status = ResourceStatus.AVAILABLE
+
+    reputation_result = record_resource_exchange_awards(
+        request_id=req.id,
+        owner=listing.owner,
+        requester=req.requester,
+        preference=listing.preference.value,
+        listing_title=listing.title,
+        listing_removed=listing_removed,
+        actor_user_id=owner.id,
+    )
+    record_audit_log(
+        action="RESOURCE_REQUEST_RETURNED",
+        actor_user_id=owner.id,
+        entity_type="resource_request",
+        entity_id=req.id,
+        details={
+            "listing_id": listing.id,
+            "listing_removed": listing_removed,
+            "reputation_awarded": reputation_result["awarded"],
+            "reputation_skipped_reason": reputation_result["skipped_reason"],
+        },
+    )
     db.session.commit()
+    req._reputation_result = reputation_result
     return req
+
+
+def confirm_request_completion(request_id: int, actor: User) -> dict:
+    """Confirm completion for approved EXCHANGE (dual) or GIVE_AWAY (recipient-only) requests."""
+    req = ResourceRequest.query.filter_by(id=request_id).with_for_update().first()
+    if req is None:
+        raise APIError("Resource request not found.", status_code=404, code="NOT_FOUND")
+
+    listing = (
+        ResourceListing.query.filter_by(id=req.listing_id).with_for_update().first()
+    )
+    if listing is None:
+        raise APIError("Resource listing not found.", status_code=404, code="NOT_FOUND")
+
+    if listing.preference == ExchangePreference.LEND:
+        raise APIError(
+            "Use mark-returned confirmation for LEND requests.",
+            status_code=400,
+            code="INVALID_STATE",
+        )
+
+    if req.status != ResourceRequestStatus.APPROVED:
+        raise APIError(
+            "Only APPROVED requests can be confirmed for completion.",
+            status_code=400,
+            code="INVALID_STATE",
+        )
+
+    now = utcnow()
+    listing_removed = listing.status == ResourceStatus.REMOVED
+    is_owner = listing.owner_id == actor.id
+    is_requester = req.requester_id == actor.id
+
+    if listing.preference == ExchangePreference.GIVE_AWAY:
+        if not is_requester:
+            raise APIError(
+                "Only the recipient can confirm receipt of a GIVE_AWAY resource.",
+                status_code=403,
+                code="FORBIDDEN",
+            )
+        req.requester_confirmed_at = now
+        req.completed_at = now
+        req.status = ResourceRequestStatus.COMPLETED
+        completed = True
+        side = "requester"
+    else:
+        # EXCHANGE requires dual confirmation from both participants.
+        if not is_owner and not is_requester:
+            raise APIError(
+                "Only transaction participants can confirm an EXCHANGE.",
+                status_code=403,
+                code="FORBIDDEN",
+            )
+        if is_owner:
+            if req.owner_confirmed_at is not None:
+                raise APIError(
+                    "You have already confirmed this exchange.",
+                    status_code=409,
+                    code="ALREADY_CONFIRMED",
+                )
+            req.owner_confirmed_at = now
+            side = "owner"
+        else:
+            if req.requester_confirmed_at is not None:
+                raise APIError(
+                    "You have already confirmed this exchange.",
+                    status_code=409,
+                    code="ALREADY_CONFIRMED",
+                )
+            req.requester_confirmed_at = now
+            side = "requester"
+        completed = req.owner_confirmed_at is not None and req.requester_confirmed_at is not None
+        if completed:
+            req.completed_at = now
+            req.status = ResourceRequestStatus.COMPLETED
+
+    if not completed:
+        record_audit_log(
+            action="RESOURCE_REQUEST_CONFIRMED",
+            actor_user_id=actor.id,
+            entity_type="resource_request",
+            entity_id=req.id,
+            details={
+                "listing_id": listing.id,
+                "preference": listing.preference.value,
+                "side": side,
+                "completed": False,
+            },
+        )
+        db.session.commit()
+        return {
+            "request": req,
+            "completed": False,
+            "reputation": {
+                "awarded": False,
+                "skipped_reason": "AWAITING_COUNTERPARTY_CONFIRMATION",
+                "explanation": "Confirmation recorded. Waiting for the other participant to confirm.",
+                "events": [],
+            },
+        }
+
+    # Completed EXCHANGE or GIVE_AWAY keeps listing UNAVAILABLE (or REMOVED); never re-listed.
+    reputation_result = record_resource_exchange_awards(
+        request_id=req.id,
+        owner=listing.owner,
+        requester=req.requester,
+        preference=listing.preference.value,
+        listing_title=listing.title,
+        listing_removed=listing_removed,
+        actor_user_id=actor.id,
+    )
+    record_audit_log(
+        action="RESOURCE_REQUEST_COMPLETED",
+        actor_user_id=actor.id,
+        entity_type="resource_request",
+        entity_id=req.id,
+        details={
+            "listing_id": listing.id,
+            "preference": listing.preference.value,
+            "side": side,
+            "listing_removed": listing_removed,
+            "reputation_awarded": reputation_result["awarded"],
+            "reputation_skipped_reason": reputation_result["skipped_reason"],
+        },
+    )
+    db.session.commit()
+    return {
+        "request": req,
+        "completed": True,
+        "reputation": reputation_result,
+    }
 
 
 def cancel_resource_request(request_id: int, requester: User) -> ResourceRequest:

@@ -15,6 +15,7 @@ from app.routes.health import health_bp
 from app.routes.lost_found import lost_found_bp
 from app.routes.notifications import notifications_bp
 from app.routes.profile import profile_bp
+from app.routes.reputation import reputation_bp
 from app.routes.resources import resources_bp
 from app.routes.rides import rides_bp
 from app.routes.services import services_bp
@@ -35,6 +36,7 @@ def register_blueprints(app: Flask) -> None:
     app.register_blueprint(services_bp, url_prefix="/api/v1/services")
     app.register_blueprint(academic_resources_bp, url_prefix="/api/v1/academic-resources")
     app.register_blueprint(campus_map_bp, url_prefix="/api/v1/campus-map")
+    app.register_blueprint(reputation_bp, url_prefix="/api/v1/reputation")
     app.register_blueprint(notifications_bp, url_prefix="/api/v1/notifications")
     app.register_blueprint(admin_users_bp, url_prefix="/api/v1/admin/users")
     app.register_blueprint(admin_imports_bp, url_prefix="/api/v1/admin/imports")

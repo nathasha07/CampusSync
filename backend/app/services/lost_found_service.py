@@ -17,6 +17,7 @@ from app.models.lost_found import (
     LostFoundType,
 )
 from app.models.user import SystemRole, User
+from app.services.reputation_service import award_automated_contribution
 from app.utils.audit import record_audit_log
 from app.utils.errors import APIError
 from app.utils.uploads import delete_uploaded_file, save_uploaded_image
@@ -236,19 +237,34 @@ def decide_claim(
 
 
 def resolve_claim(claim_id: int, reporter: User) -> LostFoundClaim:
-    """Mark a verified claim as returned/resolved and close the item."""
-    claim = db.session.get(LostFoundClaim, claim_id)
+    """Mark a VERIFIED claim as resolved, close the item, and award eligible student helper."""
+    claim = LostFoundClaim.query.filter_by(id=claim_id).with_for_update().first()
     if claim is None:
         raise APIError("Claim not found.", status_code=404, code="NOT_FOUND")
-    if claim.item.reporter_id != reporter.id:
+
+    item = LostFoundItem.query.filter_by(id=claim.item_id).with_for_update().first()
+    if item is None:
+        raise APIError("Lost & Found item not found.", status_code=404, code="NOT_FOUND")
+
+    if item.reporter_id != reporter.id:
         raise APIError(
             "Only the item reporter can mark this item resolved.",
             status_code=403,
             code="FORBIDDEN",
         )
-    if claim.status not in (ClaimStatus.PENDING, ClaimStatus.VERIFIED):
+    if claim.is_suspicious or item.status in (
+        LostFoundItemStatus.DISPUTED,
+        LostFoundItemStatus.REMOVED,
+        LostFoundItemStatus.RESOLVED,
+    ):
         raise APIError(
-            "Only PENDING or VERIFIED claims can be marked resolved.",
+            "Cannot resolve a claim on a disputed, removed, or already resolved item.",
+            status_code=400,
+            code="INVALID_STATE",
+        )
+    if claim.status != ClaimStatus.VERIFIED:
+        raise APIError(
+            "Only VERIFIED claims can be marked resolved.",
             status_code=400,
             code="INVALID_STATE",
         )
@@ -256,8 +272,8 @@ def resolve_claim(claim_id: int, reporter: User) -> LostFoundClaim:
     now = utcnow()
     claim.status = ClaimStatus.RESOLVED
     claim.decided_at = claim.decided_at or now
-    claim.item.status = LostFoundItemStatus.RESOLVED
-    claim.item.resolved_at = now
+    item.status = LostFoundItemStatus.RESOLVED
+    item.resolved_at = now
 
     competing = LostFoundClaim.query.filter(
         LostFoundClaim.item_id == claim.item_id,
@@ -269,6 +285,38 @@ def resolve_claim(claim_id: int, reporter: User) -> LostFoundClaim:
         other.decision_note = "Item was resolved with another verified participant."
         other.decided_at = now
 
+    # Helper is the reporter for FOUND items, or the claimant for LOST items.
+    if item.report_type == LostFoundType.FOUND:
+        helper = item.reporter
+        counterparty_id = claim.claimant_id
+    else:
+        helper = claim.claimant
+        counterparty_id = item.reporter_id
+
+    award_event = None
+    if helper is not None and helper.id != counterparty_id:
+        award_event = award_automated_contribution(
+            rule_code="LOST_FOUND_HELPER_RESOLVED",
+            recipient=helper,
+            source_entity_type="lost_found_claim",
+            source_entity_id=claim.id,
+            counterparty_user_id=counterparty_id,
+            summary=f"Resolved {item.report_type.value} item: {item.item_name}",
+            actor_user_id=reporter.id,
+        )
+
+    record_audit_log(
+        action="LOST_FOUND_CLAIM_RESOLVED",
+        actor_user_id=reporter.id,
+        entity_type="lost_found_claim",
+        entity_id=claim.id,
+        details={
+            "item_id": item.id,
+            "report_type": item.report_type.value,
+            "helper_user_id": helper.id if helper else None,
+            "reputation_awarded": award_event is not None,
+        },
+    )
     db.session.commit()
     return claim
 

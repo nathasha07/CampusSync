@@ -61,6 +61,18 @@ class AcademicResource(TimestampMixin, db.Model):
         default=AcademicResourceStatus.ACTIVE,
         index=True,
     )
+    is_verified = db.Column(db.Boolean, default=False, nullable=False, index=True)
+    verified_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey(
+            "users.id",
+            name="fk_academic_resources_verified_by_id_users",
+            ondelete="SET NULL",
+        ),
+        nullable=True,
+    )
+    verified_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    verification_note = db.Column(db.String(500), nullable=True)
     moderation_note = db.Column(db.String(500), nullable=True)
     moderated_by_id = db.Column(
         db.Integer,
@@ -71,6 +83,7 @@ class AcademicResource(TimestampMixin, db.Model):
 
     uploader = db.relationship("User", foreign_keys=[uploader_id])
     department = db.relationship("Department", foreign_keys=[department_id])
+    verified_by = db.relationship("User", foreign_keys=[verified_by_id])
     moderated_by = db.relationship("User", foreign_keys=[moderated_by_id])
     reports = db.relationship(
         "AcademicResourceReport",
@@ -115,6 +128,9 @@ class AcademicResource(TimestampMixin, db.Model):
             "can_preview_pdf": self.file_extension == ".pdf",
             "download_count": self.download_count,
             "status": self.status.value,
+            "is_verified": self.is_verified,
+            "verified_at": self.verified_at.isoformat() if self.verified_at else None,
+            "verification_note": self.verification_note,
             "moderation_note": self.moderation_note,
             "moderated_at": self.moderated_at.isoformat() if self.moderated_at else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,

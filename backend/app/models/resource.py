@@ -41,6 +41,7 @@ class ResourceRequestStatus(str, Enum):
     REJECTED = "REJECTED"
     CANCELLED = "CANCELLED"
     RETURNED = "RETURNED"
+    COMPLETED = "COMPLETED"
 
 
 class ReportStatus(str, Enum):
@@ -165,7 +166,10 @@ class ResourceRequest(TimestampMixin, db.Model):
     )
     owner_response_note = db.Column(db.String(500), nullable=True)
     decided_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    owner_confirmed_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    requester_confirmed_at = db.Column(db.DateTime(timezone=True), nullable=True)
     returned_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    completed_at = db.Column(db.DateTime(timezone=True), nullable=True)
 
     listing = db.relationship("ResourceListing", back_populates="requests")
     requester = db.relationship("User", foreign_keys=[requester_id])
@@ -181,6 +185,11 @@ class ResourceRequest(TimestampMixin, db.Model):
             "listing_id": self.listing_id,
             "listing_title": self.listing.title if self.listing else None,
             "listing_status": self.listing.status.value if self.listing else None,
+            "listing_preference": (
+                self.listing.preference.value
+                if self.listing and self.listing.preference
+                else None
+            ),
             "requester_id": self.requester_id,
             "requester_name": requester_name,
             "message": self.message,
@@ -190,7 +199,14 @@ class ResourceRequest(TimestampMixin, db.Model):
             "status": self.status.value,
             "owner_response_note": self.owner_response_note,
             "decided_at": self.decided_at.isoformat() if self.decided_at else None,
+            "owner_confirmed_at": (
+                self.owner_confirmed_at.isoformat() if self.owner_confirmed_at else None
+            ),
+            "requester_confirmed_at": (
+                self.requester_confirmed_at.isoformat() if self.requester_confirmed_at else None
+            ),
             "returned_at": self.returned_at.isoformat() if self.returned_at else None,
+            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
         }
         # Only reveal institutional contact info between approved parties, never publicly.

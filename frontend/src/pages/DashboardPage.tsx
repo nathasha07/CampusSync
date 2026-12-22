@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
+  Award,
   BookOpen,
   Building2,
   Calendar,
@@ -17,6 +18,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { AppLayout } from "../layouts/AppLayout";
 import { fetchDashboardSummary } from "../services/dashboardService";
+import { fetchMyReputationSummary } from "../services/reputationService";
 import type {
   AdminDashboardSummary,
   FacultyDashboardSummary,
@@ -47,6 +49,13 @@ function StatCard({
 }
 
 function StudentDashboardView({ data }: { data: StudentDashboardSummary }) {
+  const reputationQuery = useQuery({
+    queryKey: ["reputation", "me", "summary"],
+    queryFn: fetchMyReputationSummary,
+    retry: false,
+  });
+  const rep = reputationQuery.data;
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -121,6 +130,48 @@ function StudentDashboardView({ data }: { data: StudentDashboardSummary }) {
           </ul>
         </section>
       </div>
+
+      {/* Reputation Summary Card (Phase 14) */}
+      <section className="rounded-xl border border-indigo-200 dark:border-indigo-900 bg-gradient-to-r from-indigo-50/80 via-white to-violet-50/70 dark:from-indigo-950/50 dark:via-slate-900 dark:to-slate-900 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="rounded-xl bg-indigo-100 dark:bg-indigo-900/60 p-2.5 text-indigo-600 dark:text-indigo-300">
+            <Award className="w-5 h-5" />
+          </div>
+          <div>
+            <h3 className="text-sm font-semibold">Reputation &amp; Contributions</h3>
+            {reputationQuery.isLoading ? (
+              <p className="text-xs text-slate-500 mt-1">Loading contribution summary...</p>
+            ) : reputationQuery.isError ? (
+              <p className="text-xs text-rose-600 dark:text-rose-400 mt-1">
+                Unable to load reputation summary right now.
+              </p>
+            ) : rep ? (
+              <div className="mt-1 space-y-0.5">
+                <p className="text-xs text-slate-700 dark:text-slate-300">
+                  <span className="font-bold text-base text-indigo-700 dark:text-indigo-300 mr-1">
+                    {rep.total_points}
+                  </span>
+                  points • {rep.active_badge_count} active badge
+                  {rep.active_badge_count === 1 ? "" : "s"} • {rep.qualifying_modules.length}/3
+                  qualifying modules
+                </p>
+                {rep.next_milestone && (
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Next milestone: {rep.next_milestone.name} ({rep.next_milestone.remaining_points}{" "}
+                    pts to go)
+                  </p>
+                )}
+              </div>
+            ) : null}
+          </div>
+        </div>
+        <Link
+          to="/reputation"
+          className="rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-indigo-700"
+        >
+          View Contributions
+        </Link>
+      </section>
     </div>
   );
 }

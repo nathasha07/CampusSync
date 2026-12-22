@@ -1,7 +1,7 @@
 # CampusSync – Project Progress Tracker
 
 ## Current Phase
-**Phase 12 – Campus Map** (Completed — awaiting review and commit checkpoint)
+**Phase 14 – Reputation and Contributions** (Completed — awaiting review and commit checkpoint; Phase 13 postponed until after Phase 16)
 
 ---
 
@@ -55,12 +55,41 @@
   - **Student-Facing Campus Navigator (Step 6B):** Built `InteractiveSvgViewer.tsx` using a safe **`DOMParser` → `React.createElement` allowlist renderer** (`0` uses of `dangerouslySetInnerHTML`), zoom (`60%–400%`), drag-pan (with click threshold), reset view, hover tooltips, keyboard support, and `CampusMapPage.tsx` (`/campus-map`) with global debounced room search, filters, URL query sync, overview/landmark cards, basement/upper floor tabs, and Room Details panel.
   - **Admin Campus Map Management (Step 6C):** Built `AdminCampusMapPage.tsx` (`/admin/campus-map`, Administrator-only), `CampusMapRoomModal.tsx` (SVG element ID dropdown with mapped-room conflict indicators), and `adminCampusMapService.ts` supporting building/floor CRUD, floor-plan SVG upload/replace, room add/edit, and non-destructive **Deactivate / Reactivate only** (no hard-delete UI, no overview SVG replacement UI).
   - **Final Integration & Quality Audit (Step 7):** Read-only audit verified **PASS** across all 10 areas (functionality, APIs, SVG/XSS security, RBAC, DB/SVG parity, 165/165 room mappings, tests, and build) with zero bugs or vulnerabilities.
+  - Committed checkpoint: `7a714b8 Complete Phase 12 - Campus Map` (pushed to `origin/phase-10-to-18`).
+- **Phase 13 – AI Campus Assistant** *(Postponed until after Phase 16)*
+- **Phase 14 – Reputation and Contributions**
+  - **Database Foundation (Step 2):** Created `reputation_rules`, `contribution_events`, `badges`, `user_badges`, and `user_badge_history` tables plus verification columns on `academic_resources` (`is_verified`, `verified_by_id`, `verified_at`, `verification_note` `String(500)`) and completion tracking on `resource_requests` (`COMPLETED` status, `owner_confirmed_at`, `requester_confirmed_at`, `completed_at`) via Alembic migration `c4a7e29b1d05` (chained from `f960e3ec2b85`; MySQL now has **39 tables**). Preserved append-only badge history (`user_badge_history.user_badge_id` nullable with `ON DELETE SET NULL`, no `delete-orphan`). Removed `ck_contrib_no_self_pair` for MySQL 8.0 compatibility (Error 3823) and enforced self-pair rejection in the service layer.
+  - **Reputation Rules & Contribution Point System (Step 3):** Seeded **7** configurable rules idempotently via `flask --app run.py seed-reputation` (strictly active `STUDENT` accounts earn points; server-authoritative point calculation never trusts client-supplied points or user IDs):
+    - `RESOURCE_LEND_BORROWER`: **+5**
+    - `RESOURCE_LEND_OWNER`: **+10**
+    - `RESOURCE_EXCHANGE_PARTICIPANT`: **+10** each participant
+    - `RESOURCE_GIVE_AWAY_GIVER`: **+10**
+    - `LOST_FOUND_HELPER_RESOLVED`: **+15**
+    - `ACADEMIC_RESOURCE_VERIFIED`: **+20**
+    - `ADMIN_MANUAL_AWARD`: **+5 to +50** (admin-granted positive awards only)
+  - **Badge Milestones & Contribution Badges:** Seeded **9** data-driven badges with dynamic evaluation and append-only `EARNED` / `REVOKED` / `REINSTATED` history:
+    - **Milestones (`TOTAL_POINTS`, includes manual awards):** `Getting Started` (25), `Active Contributor` (75), `Community Builder` (150), `Campus Champion` (300).
+    - **Contribution Badges:** `Lending Hand` (3 `RESOURCE_LEND_OWNER`), `Responsible Borrower` (5 `RESOURCE_LEND_BORROWER`), `Helping Hand` (3 `LOST_FOUND_HELPER_RESOLVED`), `Knowledge Sharer` (3 `ACADEMIC_RESOURCE_VERIFIED`), and `All-Rounder` (1+ award across all 3 core modules: `RESOURCE_EXCHANGE`, `LOST_FOUND`, `ACADEMIC_RESOURCES`; excludes `ADMIN`).
+  - **Anti-Farming & 30-Day Cooldown:** Enforced unique constraint `uq_contrib_rule_source_user`, self-pair rejection (`SELF_PAIR_NOT_ALLOWED`), ascending-ID row locking (`with_for_update()`), and a symmetric **30-day cooldown** across all `RESOURCE_EXCHANGE` types and both directions of a student pair (`pair_key`). Revoked awards do not trigger cooldown; reinstated awards retain their original `created_at` timestamp.
+  - **Admin Manual Awards, Revocation & Reinstatement (Step 4 + Hardening):** Built `/api/v1/reputation/*` REST APIs (9 endpoints) with strict JSON-object validation (`422` for non-object payloads, non-string `reason`/`summary`/`note`, and `summary > 255` / `note > 500`), half-open `date_to` filtering for MySQL 8.0 `DATETIME(0)` safety, mandatory reasons, and atomic ledger/audit/notification/badge recalculation. Non-student users receive HTTP `200` with `eligible: false` on `/me/*`. Student endpoints strictly isolate to the authenticated user and strip private metadata (`pair_key`, `counterparty_user_id`, `actor_user_id`, and admin IDs).
+  - **Cross-Module Integrations:**
+    - **Resource Exchange:** Integrated `LEND` return (`POST /requests/<id>/return` with additive `reputation` payload), dual-confirmation `EXCHANGE`, and recipient-only `GIVE_AWAY` confirmation (`POST /requests/<id>/complete`); `REMOVED` listings complete safely without re-listing or awarding points.
+    - **Lost & Found:** Awarded eligible student helper (`FOUND` → reporter, `LOST` → claimant) on `VERIFIED` claim resolution only (blocks disputed/suspicious/removed/resolved cases).
+    - **Academic Resources:** Added Administrator-only `POST /api/v1/academic-resources/<id>/verify` (blocks self-verification, allows faculty upload verification with 0 points, rejects notes > 500 chars with `422`, never re-awards or auto-reinstates); metadata edits reset verification fields without revoking prior points.
+  - **Student & Admin Frontend UI (Step 5):**
+    - Built **Student Reputation page** (`/reputation`) with summary card, next milestone progress, module breakdown, badge gallery (earned, unearned, and previously earned/revoked states), paginated contribution history, badge history, dynamic rules fetched from `/api/v1/reputation/rules` (no hardcoded thresholds/points), and 30-day cooldown explanation.
+    - Added **Student Reputation summary card** to `DashboardPage` and **Verified / Pending Verification** badges plus Admin-only `Verify` modal (500-char counter) to `AcademicResourcesPage`.
+    - Built **Admin Reputation Management page** (`/admin/reputation`, Administrator-only) with filtered/paginated contribution ledger, student search, manual positive award modal (`+5` to `+50`), revoke modal, and reinstate modal (all requiring mandatory reasons).
+  - **Resource Exchange Preference-Specific Confirmation UI (Follow-Up Fix):** Exposed `listing_preference` in `ResourceRequest.to_dict()` (safely returning `null` if detached), added `"COMPLETED"` status and `completeResourceRequest()` client helper, and updated `ResourceExchangePage.tsx` to display preference/removed badges and exact role-appropriate actions: `LEND` → **Mark Returned**, `EXCHANGE` → **Confirm Exchange** (with dual-confirmation waiting states), `GIVE_AWAY` → **Confirm Receipt** (recipient-only), and safe handling for removed or `null`-preference listings.
+  - **Notifications & Audit Logging:** Emits `REPUTATION`-category in-app notifications linking to `/reputation` and records audit log entries (including `REPUTATION_EVENT_AWARDED`, `RESOURCE_REQUEST_RETURNED`, `RESOURCE_REQUEST_COMPLETED`, and `LOST_FOUND_CLAIM_RESOLVED`).
+  - **No Leaderboard / Ranking Feature:** Explicitly confirmed that **no leaderboard, ranking, top-student list, or competitive comparison feature exists** anywhere in the backend APIs, services, database schema, or frontend UI (verified via route `404` test and codebase audit).
 
 ---
 
 ## Pending Tasks
-- **Phase 12** — Documentation updated; awaiting review and Git commit checkpoint before Phase 13.
-- **Phase 13+** — Not started.
+- **Phase 14** — Documentation updated; awaiting review and Git commit checkpoint (temporary E2E `TEST` department and test student accounts remain in local MySQL pending cleanup approval).
+- **Phase 13** — Intentionally postponed until after Phase 16.
+- **Phase 15+** — Not started.
 
 ## Additional Admin Enhancements (Completed)
 - **Safe Delete Department (`DELETE /api/v1/departments/<dept_id>`)**
@@ -116,10 +145,47 @@
 - `frontend/src/App.tsx` (added `/campus-map` and Admin-only `/admin/campus-map` routes)
 - `frontend/src/layouts/AppLayout.tsx` (added `Campus Map` and Admin-only `Campus Map Admin` nav links)
 
+## Files Created (Phase 14)
+- `backend/app/models/reputation.py`
+- `backend/app/data/reputation_seed.py`
+- `backend/app/services/reputation_service.py`
+- `backend/app/routes/reputation.py`
+- `backend/migrations/versions/c4a7e29b1d05_add_reputation_and_contribution_tables.py`
+- `backend/tests/test_reputation_foundation.py`
+- `backend/tests/test_reputation_engine.py`
+- `backend/tests/test_reputation_api.py`
+- `frontend/src/types/reputation.ts`
+- `frontend/src/services/reputationService.ts`
+- `frontend/src/pages/ReputationPage.tsx`
+- `frontend/src/pages/ReputationPage.test.tsx`
+- `frontend/src/pages/admin/AdminReputationPage.tsx`
+- `frontend/src/pages/admin/AdminReputationPage.test.tsx`
+
+## Files Modified (Phase 14)
+- `backend/app/cli.py` (added `seed-reputation` CLI command)
+- `backend/app/models/__init__.py` (exported Reputation models/enums)
+- `backend/app/models/academic_resource.py` (added verification fields: `is_verified`, `verified_by_id`, `verified_at`, `verification_note`)
+- `backend/app/models/resource.py` (added `COMPLETED` status, confirmation timestamps, and `listing_preference` in `ResourceRequest.to_dict()`)
+- `backend/app/routes/__init__.py` (mounted `reputation_bp` at `/api/v1/reputation`)
+- `backend/app/routes/academic_resources.py` (added Admin-only `POST /<id>/verify` with JSON-object validation)
+- `backend/app/routes/resources.py` (added `POST /requests/<id>/complete` and additive `reputation` outcome on `/return`)
+- `backend/app/services/academic_resource_service.py` (verification workflow and edit-reset logic)
+- `backend/app/services/lost_found_service.py` (`VERIFIED` resolution reputation integration)
+- `backend/app/services/resource_service.py` (`LEND` return, `EXCHANGE` dual confirmation, `GIVE_AWAY` recipient confirmation)
+- `backend/tests/conftest.py` (SQLite explicit `BEGIN` transaction guard for savepoint tests)
+- `backend/tests/test_resources.py` (tests for `listing_preference` across `LEND`, `EXCHANGE`, `GIVE_AWAY`, removed listings, and detached requests)
+- `frontend/src/App.tsx` (added `/reputation` and Admin-only `/admin/reputation` routes)
+- `frontend/src/layouts/AppLayout.tsx` (added `Reputation` and Admin-only `Reputation Admin` nav links)
+- `frontend/src/pages/DashboardPage.tsx` and `frontend/src/pages/DashboardPage.test.tsx` (added Student Reputation summary card)
+- `frontend/src/pages/AcademicResourcesPage.tsx`, `frontend/src/pages/AcademicResourcesPage.test.tsx`, `frontend/src/services/academicResourceService.ts`, and `frontend/src/types/academicResource.ts` (verification pills and Admin `Verify` modal)
+- `frontend/src/types/resource.ts`, `frontend/src/services/resourceService.ts`, `frontend/src/pages/ResourceExchangePage.tsx`, and `frontend/src/pages/ResourceExchangePage.test.tsx` (preference-specific confirmation UI and tests)
+
 ## Database Changes
 - Applied Alembic migration `e696c8a1009f` (down_revision `112d33e47bfb`) to MySQL `campussync_db`: added `academic_resources` and `academic_resource_reports` (31 tables total).
 - Applied Alembic migration `f960e3ec2b85` (down_revision `e696c8a1009f`) to MySQL `campussync_db`: added `campus_buildings`, `campus_floors`, and `campus_rooms` (**34 tables total**).
 - Idempotently seeded COET Campus Map: **6 buildings**, **19 floors** (EEE `[-2, -1, 0]`, MECH `[-1, 0, 1, 2]`), **165 rooms** (165/165 mapped), **1 overview SVG**, and **19 sanitized floor-plan SVGs**.
+- Applied Alembic migration `c4a7e29b1d05` (down_revision `f960e3ec2b85`) to MySQL `campussync_db`: added `reputation_rules`, `contribution_events`, `badges`, `user_badges`, and `user_badge_history`, plus `academic_resources` verification columns and `resource_requests` confirmation columns (**39 tables total**; 7 `CHECK` constraints verified live in `information_schema`).
+- Idempotently seeded **7** reputation rules and **9** badges via `flask --app run.py seed-reputation`.
 
 ## Test Results
 - **Phase 11 baseline:** Backend 35/35 passed (30.93s); Frontend 16/16 passed across 12 files; Build passed (5.36s).
@@ -128,7 +194,14 @@
   - Frontend Vitest (`npm test`): **25/25 passed** across 15 test files (35.79s).
   - TypeScript check (`npx tsc --noEmit`): **Passed** (0 errors).
   - Frontend Production Build (`npm run build`): **Passed** (`tsc -b && vite build`, 5.48s; `dist/assets/index-CvwtMf66.js` 754.61 kB, pre-existing Vite chunk-size advisory only).
+- **Phase 14 verified results (including Resource Exchange `listing_preference` fix):**
+  - Backend Pytest (`python -m pytest -q`): **56/56 passed** (71.80s; 0 failed, 0 errors, 0 skipped).
+  - Frontend Vitest (`npm test`): **34/34 passed** across 17 test files (36.11s).
+  - TypeScript check (`npx tsc --noEmit`): **Passed** (0 errors).
+  - Frontend Production Build (`npm run build`): **Passed** (`tsc -b && vite build`, 9.37s; `dist/assets/index-oojAqPGX.js` 815.71 kB, pre-existing Vite chunk-size advisory only).
+  - Live E2E `LEND` verification: Confirmed Student 1 received `+10` (`RESOURCE_LEND_OWNER`), Student 2 received `+5` (`RESOURCE_LEND_BORROWER`), `pair_key='2:3'`, 2 `REPUTATION` notifications, and `REPUTATION_EVENT_AWARDED` / `RESOURCE_REQUEST_RETURNED` audit logs.
 
 ## Decisions Confirmed by User
 - Phase 11 decisions: Support PDF, JPG/JPEG, PNG, DOCX, PPTX, TXT (max 10 MB, content-validated); all authenticated roles can upload; uploaders edit/remove own files and Admins moderate all; Student dashboard counts active resources in the student's department.
 - Phase 12 decisions: Static illustrated 2D COET campus map (no GPS/3D/paid APIs); Central Library / COET Library on Administrative Block First Floor (no separate library building); `College Faculty Parking` (`landmark-faculty-parking`); 3 outdoor `Lab` blocks remain overview-only landmarks; EEE Basement 1 combined lab polygon searchable by either name; Mechanical 1F three stacked `Seminar Hall` polygons; ECE GF dual `Faculty Room` labels; source spellings preserved (`Meterology Lab`, `CAD/CM Lab`, `NOS Lab`, `CG Lab`, `Office`, `Administrative Office`); final Administrative Block GF layout with exterior `Print Shop` & `TBI`, `ASAP` above `Sports Room` (door-swing arcs removed), and `Union Room` in SE corner; Admin UI uses Deactivate / Reactivate only (no hard-delete, overview SVG replacement excluded from Step 6C).
+- Phase 14 decisions: Student-only points (non-students receive HTTP `200` with `eligible: false` on `/me/*`); 7 rules and 9 badges with exact approved point values and thresholds; symmetric 30-day Resource Exchange cooldown across all types and both directions (revoked excluded, reinstated keeps original timestamp); self-pair rule enforced in service layer (MySQL 8.0 Error 3823 fix); append-only badge history (`user_badge_id` nullable `ON DELETE SET NULL`); strict `422` validation for non-object JSON, non-string fields, `summary > 255`, and `note > 500`; `actor_user_id` stripped from student badge history; **no leaderboard, rankings, or competitive comparison feature**; Phase 13 postponed until after Phase 16.

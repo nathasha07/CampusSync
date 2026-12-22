@@ -8,8 +8,10 @@ from app.extensions import db
 from app.middleware.auth import require_auth, require_roles
 from app.models.resource import ResourceListing, ResourceReport, ResourceRequest
 from app.models.user import SystemRole
+from app.services.reputation_service import serialize_reputation_outcome
 from app.services.resource_service import (
     cancel_resource_request,
+    confirm_request_completion,
     create_listing,
     create_resource_request,
     decide_resource_request,
@@ -184,9 +186,41 @@ def decide_request(request_id: int):
 @resources_bp.post("/requests/<int:request_id>/return")
 @require_auth()
 def return_resource(request_id: int):
-    """Mark an approved lent resource as returned and restore availability."""
+    """Mark an approved LEND resource as returned and restore availability."""
     req = mark_request_returned(request_id=request_id, owner=g.current_user)
-    return jsonify({"success": True, "data": {"request": req.to_dict()}}), 200
+    rep_outcome = serialize_reputation_outcome(getattr(req, "_reputation_result", None))
+    return (
+        jsonify(
+            {
+                "success": True,
+                "data": {
+                    "request": req.to_dict(),
+                    "reputation": rep_outcome,
+                },
+            }
+        ),
+        200,
+    )
+
+
+@resources_bp.post("/requests/<int:request_id>/complete")
+@require_auth()
+def complete_resource_request(request_id: int):
+    """Confirm completion for approved EXCHANGE (dual) or GIVE_AWAY (recipient) requests."""
+    result = confirm_request_completion(request_id=request_id, actor=g.current_user)
+    return (
+        jsonify(
+            {
+                "success": True,
+                "data": {
+                    "request": result["request"].to_dict(),
+                    "completed": result["completed"],
+                    "reputation": serialize_reputation_outcome(result["reputation"]),
+                },
+            }
+        ),
+        200,
+    )
 
 
 @resources_bp.post("/requests/<int:request_id>/cancel")

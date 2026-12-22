@@ -14,7 +14,8 @@ export type ResourceRequestStatus =
   | "APPROVED"
   | "REJECTED"
   | "CANCELLED"
-  | "RETURNED";
+  | "RETURNED"
+  | "COMPLETED";
 
 export interface ResourceListing {
   id: number;
@@ -39,6 +40,7 @@ export interface ResourceRequest {
   listing_id: number;
   listing_title: string | null;
   listing_status: ResourceStatus | null;
+  listing_preference: ExchangePreference | null;
   requester_id: number;
   requester_name: string | null;
   message: string;
@@ -46,7 +48,10 @@ export interface ResourceRequest {
   status: ResourceRequestStatus;
   owner_response_note: string | null;
   decided_at: string | null;
+  owner_confirmed_at?: string | null;
+  requester_confirmed_at?: string | null;
   returned_at: string | null;
+  completed_at?: string | null;
   created_at: string | null;
   owner_email?: string | null;
   requester_email?: string | null;

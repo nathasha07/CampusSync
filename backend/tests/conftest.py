@@ -1,6 +1,7 @@
 """Shared pytest fixtures for backend unit and API tests."""
 
 import pytest
+from sqlalchemy import event
 
 from app import create_app
 from app.extensions import db
@@ -21,6 +22,19 @@ def app(tmp_path):
     """Create a Flask app configured for isolated testing with fresh tables."""
     test_app = create_app("testing", config_overrides={"UPLOAD_FOLDER": str(tmp_path / "uploads")})
     with test_app.app_context():
+        if test_app.config["SQLALCHEMY_DATABASE_URI"].startswith("sqlite"):
+            # Enable real outer BEGIN transactions so pysqlite SAVEPOINTs roll back cleanly.
+            @event.listens_for(db.engine, "connect")
+            def _sqlite_disable_implicit_tx(dbapi_conn, _conn_record):
+                dbapi_conn.isolation_level = None
+
+            @event.listens_for(db.engine, "begin")
+            def _sqlite_emit_begin(conn):
+                raw_conn = getattr(conn.connection, "driver_connection", None)
+                if raw_conn is not None and raw_conn.in_transaction:
+                    return
+                conn.exec_driver_sql("BEGIN")
+
         db.create_all()
         yield test_app
         db.session.remove()

@@ -89,6 +89,25 @@ export async function markResourceReturned(requestId: number): Promise<ResourceR
   return response.data.data.request;
 }
 
+export interface CompleteResourceRequestResponse {
+  request: ResourceRequest;
+  completed: boolean;
+  reputation?: {
+    awarded: boolean;
+    skipped_reason: string | null;
+    explanation: string | null;
+  };
+}
+
+export async function completeResourceRequest(
+  requestId: number
+): Promise<CompleteResourceRequestResponse> {
+  const response = await apiClient.post<ApiResponse<CompleteResourceRequestResponse>>(
+    `/resources/requests/${requestId}/complete`
+  );
+  return response.data.data;
+}
+
 export async function cancelResourceRequest(requestId: number): Promise<ResourceRequest> {
   const response = await apiClient.post<ApiResponse<{ request: ResourceRequest }>>(
     `/resources/requests/${requestId}/cancel`

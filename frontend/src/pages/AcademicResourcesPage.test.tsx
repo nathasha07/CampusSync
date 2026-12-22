@@ -32,6 +32,9 @@ const mockResource: AcademicResource = {
   can_preview_pdf: true,
   download_count: 7,
   status: "ACTIVE",
+  is_verified: false,
+  verified_at: null,
+  verification_note: null,
   moderation_note: null,
   moderated_at: null,
   created_at: "2026-12-21T10:00:00Z",
@@ -156,5 +159,80 @@ describe("AcademicResourcesPage", () => {
       expect(screen.getByText(/Outdated syllabus version/i)).toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: /Review Report/i })).toBeInTheDocument();
+  });
+
+  it("displays Pending Verification pill, hides Verify from HOD, and allows Admin to verify", async () => {
+    const verifySpy = vi
+      .spyOn(academicResourceService, "verifyAcademicResource")
+      .mockResolvedValue({
+        resource: {
+          ...mockResource,
+          is_verified: true,
+          verified_at: "2026-12-22T10:00:00Z",
+          verification_note: "Syllabus match confirmed",
+        },
+        reputation_awarded: true,
+      });
+
+    // Non-admin (HOD) sees Pending Verification but NO Verify button
+    renderWithUser({
+      id: 5,
+      email: "hod@campus.edu",
+      role: "FACULTY",
+      designation: "HOD",
+      is_active: true,
+      must_change_password: false,
+      full_name: "Dr. Rajesh HOD",
+      phone: null,
+      department: { id: 1, code: "CSE", name: "Computer Science", is_active: true },
+      student_id: null,
+      semester: null,
+      academic_year: null,
+      admission_year: null,
+      gender: null,
+      faculty_id: "FAC1002",
+      last_login_at: null,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/Pending Verification/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByRole("button", { name: /^Verify$/i })).not.toBeInTheDocument();
+
+    // Admin sees Verify button and submits modal
+    renderWithUser({
+      id: 1,
+      email: "admin@campus.edu",
+      role: "ADMINISTRATOR",
+      designation: null,
+      is_active: true,
+      must_change_password: false,
+      full_name: "Campus Admin",
+      phone: null,
+      department: null,
+      student_id: null,
+      semester: null,
+      academic_year: null,
+      admission_year: null,
+      gender: null,
+      faculty_id: null,
+      last_login_at: null,
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: /^Verify$/i })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^Verify$/i }));
+    fireEvent.change(screen.getByLabelText(/Optional Verification Note/i), {
+      target: { value: "Syllabus match confirmed" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Confirm Verify/i }));
+
+    await waitFor(() => {
+      expect(verifySpy).toHaveBeenCalledWith(101, "Syllabus match confirmed");
+      expect(
+        screen.getByText(/Resource verified and reputation points awarded/i)
+      ).toBeInTheDocument();
+    });
   });
 });

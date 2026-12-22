@@ -17,6 +17,7 @@ import { AppLayout } from "../layouts/AppLayout";
 import { extractApiErrorMessage } from "../services/apiClient";
 import {
   cancelResourceRequest,
+  completeResourceRequest,
   createResource,
   decideResourceRequest,
   deleteResource,
@@ -40,6 +41,12 @@ import {
 
 type TabKey = "browse" | "mine" | "incoming" | "outgoing" | "moderation";
 
+const PREFERENCE_LABELS: Record<ExchangePreference, string> = {
+  LEND: "Lend",
+  EXCHANGE: "Exchange",
+  GIVE_AWAY: "Give Away",
+};
+
 const STATUS_BADGE: Record<string, string> = {
   AVAILABLE: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
   LENT_OUT: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
@@ -49,6 +56,7 @@ const STATUS_BADGE: Record<string, string> = {
   APPROVED: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
   REJECTED: "bg-rose-50 text-rose-700 dark:bg-rose-950 dark:text-rose-300",
   RETURNED: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
+  COMPLETED: "bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300",
   CANCELLED: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
 };
 
@@ -182,10 +190,49 @@ export function ResourceExchangePage() {
 
   const returnMutation = useMutation({
     mutationFn: (id: number) => markResourceReturned(id),
-    onSuccess: () => {
-      setFeedback({ type: "success", text: "Item marked as returned and available again." });
+    onSuccess: (updated) => {
+      setFeedback({
+        type: "success",
+        text:
+          updated.listing_status === "REMOVED"
+            ? "Item marked as returned."
+            : "Item marked as returned and available again.",
+      });
       invalidateAll();
     },
+    onError: (err) =>
+      setFeedback({
+        type: "error",
+        text: extractApiErrorMessage(err, "Failed to mark item as returned."),
+      }),
+  });
+
+  const completeMutation = useMutation({
+    mutationFn: (id: number) => completeResourceRequest(id),
+    onSuccess: (result) => {
+      if (!result.completed) {
+        setFeedback({
+          type: "success",
+          text:
+            result.reputation?.explanation ||
+            "Confirmation recorded. Waiting for the other participant to confirm.",
+        });
+      } else {
+        setFeedback({
+          type: "success",
+          text:
+            result.request.listing_preference === "GIVE_AWAY"
+              ? "Receipt confirmed and transaction completed."
+              : "Exchange confirmed and transaction completed.",
+        });
+      }
+      invalidateAll();
+    },
+    onError: (err) =>
+      setFeedback({
+        type: "error",
+        text: extractApiErrorMessage(err, "Failed to confirm completion."),
+      }),
   });
 
   const handleCreateSubmit = (e: FormEvent) => {
@@ -443,8 +490,13 @@ export function ResourceExchangePage() {
                   className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-sm">{r.listing_title}</span>
+                      {r.listing_preference && (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          {PREFERENCE_LABELS[r.listing_preference]}
+                        </span>
+                      )}
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                           STATUS_BADGE[r.status] || ""
@@ -452,6 +504,11 @@ export function ResourceExchangePage() {
                       >
                         {r.status}
                       </span>
+                      {r.listing_status === "REMOVED" && (
+                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                          Listing removed
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-600 dark:text-slate-400">
                       From <strong>{r.requester_name}</strong>: &ldquo;{r.message}&rdquo;
@@ -462,16 +519,18 @@ export function ResourceExchangePage() {
                       </p>
                     )}
                   </div>
-                  <div className="flex gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
                     {r.status === "PENDING" && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => decideMutation.mutate({ id: r.id, action: "APPROVE" })}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-medium text-white"
-                        >
-                          <Check className="w-3.5 h-3.5" /> Approve
-                        </button>
+                        {r.listing_status !== "REMOVED" && (
+                          <button
+                            type="button"
+                            onClick={() => decideMutation.mutate({ id: r.id, action: "APPROVE" })}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 font-medium text-white"
+                          >
+                            <Check className="w-3.5 h-3.5" /> Approve
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => decideMutation.mutate({ id: r.id, action: "REJECT" })}
@@ -481,14 +540,41 @@ export function ResourceExchangePage() {
                         </button>
                       </>
                     )}
-                    {r.status === "APPROVED" && (
+                    {r.status === "APPROVED" && r.listing_preference === "LEND" && (
                       <button
                         type="button"
+                        disabled={returnMutation.isPending}
                         onClick={() => returnMutation.mutate(r.id)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white"
+                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white disabled:opacity-60"
                       >
                         <RotateCcw className="w-3.5 h-3.5" /> Mark Returned
                       </button>
+                    )}
+                    {r.status === "APPROVED" &&
+                      r.listing_preference === "EXCHANGE" &&
+                      (r.owner_confirmed_at ? (
+                        <span className="text-slate-500 dark:text-slate-400">
+                          Confirmed by you • Waiting for requester
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={completeMutation.isPending}
+                          onClick={() => completeMutation.mutate(r.id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white disabled:opacity-60"
+                        >
+                          <Check className="w-3.5 h-3.5" /> Confirm Exchange
+                        </button>
+                      ))}
+                    {r.status === "APPROVED" && r.listing_preference === "GIVE_AWAY" && (
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Awaiting recipient confirmation
+                      </span>
+                    )}
+                    {r.status === "APPROVED" && !r.listing_preference && (
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Preference unavailable
+                      </span>
                     )}
                   </div>
                 </div>
@@ -509,8 +595,13 @@ export function ResourceExchangePage() {
                   className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 flex flex-wrap items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-sm">{r.listing_title}</span>
+                      {r.listing_preference && (
+                        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                          {PREFERENCE_LABELS[r.listing_preference]}
+                        </span>
+                      )}
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                           STATUS_BADGE[r.status] || ""
@@ -518,6 +609,11 @@ export function ResourceExchangePage() {
                       >
                         {r.status}
                       </span>
+                      {r.listing_status === "REMOVED" && (
+                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:bg-rose-950 dark:text-rose-300">
+                          Listing removed
+                        </span>
+                      )}
                     </div>
                     <p className="text-xs text-slate-500">&ldquo;{r.message}&rdquo;</p>
                     {r.owner_email && (
@@ -526,15 +622,53 @@ export function ResourceExchangePage() {
                       </p>
                     )}
                   </div>
-                  {r.status === "PENDING" && (
-                    <button
-                      type="button"
-                      onClick={() => cancelResourceRequest(r.id).then(invalidateAll)}
-                      className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 text-xs font-medium"
-                    >
-                      Cancel Request
-                    </button>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    {r.status === "PENDING" && (
+                      <button
+                        type="button"
+                        onClick={() => cancelResourceRequest(r.id).then(invalidateAll)}
+                        className="rounded-lg border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-medium"
+                      >
+                        Cancel Request
+                      </button>
+                    )}
+                    {r.status === "APPROVED" && r.listing_preference === "LEND" && (
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Awaiting owner return confirmation
+                      </span>
+                    )}
+                    {r.status === "APPROVED" &&
+                      r.listing_preference === "EXCHANGE" &&
+                      (r.requester_confirmed_at ? (
+                        <span className="text-slate-500 dark:text-slate-400">
+                          Confirmed by you • Waiting for owner
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={completeMutation.isPending}
+                          onClick={() => completeMutation.mutate(r.id)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white disabled:opacity-60"
+                        >
+                          <Check className="w-3.5 h-3.5" /> Confirm Exchange
+                        </button>
+                      ))}
+                    {r.status === "APPROVED" && r.listing_preference === "GIVE_AWAY" && (
+                      <button
+                        type="button"
+                        disabled={completeMutation.isPending}
+                        onClick={() => completeMutation.mutate(r.id)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white disabled:opacity-60"
+                      >
+                        <Check className="w-3.5 h-3.5" /> Confirm Receipt
+                      </button>
+                    )}
+                    {r.status === "APPROVED" && !r.listing_preference && (
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Preference unavailable
+                      </span>
+                    )}
+                  </div>
                 </div>
               ))
             )}
