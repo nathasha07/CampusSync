@@ -51,7 +51,7 @@ export function AdminReputationPage() {
   const [searchQ, setSearchQ] = useState("");
   const [filterUserId, setFilterUserId] = useState("");
   const [moduleFilter, setModuleFilter] = useState("");
-  const [statusFilter, setStatusFilter] = useState("");
+  const [statusFilter, setStatusFilter] = useState("AWARDED");
   const [ruleFilter, setRuleFilter] = useState("");
   const [sourceFilter, setSourceFilter] = useState("");
   const [dateFrom, setDateFrom] = useState("");
@@ -185,7 +185,7 @@ export function AdminReputationPage() {
     setSearchQ("");
     setFilterUserId("");
     setModuleFilter("");
-    setStatusFilter("");
+    setStatusFilter("AWARDED");
     setRuleFilter("");
     setSourceFilter("");
     setDateFrom("");

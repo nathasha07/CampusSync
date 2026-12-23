@@ -231,4 +231,43 @@ describe("AdminReputationPage", () => {
       expect(screen.getByText(/Contribution #41 is now REVOKED/i)).toBeInTheDocument();
     });
   });
+
+  it("defaults status filter to AWARDED, allows All Statuses, and resets to AWARDED", async () => {
+    const fetchSpy = vi.spyOn(reputationService, "fetchAdminContributions");
+
+    renderAdminPage();
+
+    const statusSelect = await screen.findByLabelText("Filter ledger by status");
+    expect(statusSelect).toHaveValue("AWARDED");
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "AWARDED", page: 1 })
+      );
+    });
+
+    // All Statuses option remains available for viewing revoked/reinstated history
+    fireEvent.change(statusSelect, { target: { value: "" } });
+    await waitFor(() => {
+      expect(statusSelect).toHaveValue("");
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "", page: 1 })
+      );
+    });
+
+    // Switch to REVOKED then reset back to default AWARDED
+    fireEvent.change(statusSelect, { target: { value: "REVOKED" } });
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "REVOKED", page: 1 })
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset Filters" }));
+    await waitFor(() => {
+      expect(statusSelect).toHaveValue("AWARDED");
+      expect(fetchSpy).toHaveBeenLastCalledWith(
+        expect.objectContaining({ status: "AWARDED", page: 1 })
+      );
+    });
+  });
 });
