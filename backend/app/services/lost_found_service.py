@@ -17,6 +17,7 @@ from app.models.lost_found import (
     LostFoundType,
 )
 from app.models.user import SystemRole, User
+from app.services.notification_service import create_notifications_for_users
 from app.services.reputation_service import award_automated_contribution
 from app.utils.audit import record_audit_log
 from app.utils.errors import APIError
@@ -195,6 +196,14 @@ def submit_claim(item_id: int, claimant: User, verification_answer: str) -> Lost
     db.session.add(claim)
     if item.status == LostFoundItemStatus.OPEN:
         item.status = LostFoundItemStatus.CLAIM_PENDING
+    if item.reporter_id != claimant.id:
+        create_notifications_for_users(
+            [item.reporter_id],
+            category="LOST_FOUND",
+            title=f"New Claim: {item.item_name}",
+            message="A claim has been submitted for your Lost & Found report.",
+            link_path="/lost-found",
+        )
     db.session.commit()
     return claim
 
@@ -232,6 +241,18 @@ def decide_claim(
     claim.decision_note = (decision_note or "").strip()[:500] or None
     claim.decided_at = utcnow()
     _refresh_item_open_or_pending(claim.item)
+    if claim.claimant_id != reporter.id:
+        decision_label = "Approved" if normalized == "VERIFY" else "Rejected"
+        create_notifications_for_users(
+            [claim.claimant_id],
+            category="LOST_FOUND",
+            title=f"Claim {decision_label}: {claim.item.item_name}",
+            message=(
+                claim.decision_note
+                or f"Your claim was {decision_label.lower()} by the report owner."
+            )[:240],
+            link_path="/lost-found",
+        )
     db.session.commit()
     return claim
 
@@ -317,6 +338,23 @@ def resolve_claim(claim_id: int, reporter: User) -> LostFoundClaim:
             "reputation_awarded": award_event is not None,
         },
     )
+    if claim.claimant_id != reporter.id:
+        create_notifications_for_users(
+            [claim.claimant_id],
+            category="LOST_FOUND",
+            title=f"Item Resolved: {item.item_name}",
+            message="This Lost & Found case has been marked as resolved.",
+            link_path="/lost-found",
+        )
+    competing_ids = [o.claimant_id for o in competing if o.claimant_id != reporter.id]
+    if competing_ids:
+        create_notifications_for_users(
+            competing_ids,
+            category="LOST_FOUND",
+            title=f"Claim Closed: {item.item_name}",
+            message="This item was resolved with another verified participant.",
+            link_path="/lost-found",
+        )
     db.session.commit()
     return claim
 
@@ -338,6 +376,7 @@ def flag_suspicious_claim(claim_id: int, actor: User, reason: str) -> LostFoundC
     if not cleaned:
         raise APIError("A reason is required to flag a suspicious claim.", status_code=400, code="VALIDATION_ERROR")
 
+    newly_flagged = not (claim.is_suspicious or claim.status == ClaimStatus.DISPUTED)
     claim.is_suspicious = True
     claim.suspicious_reason = cleaned[:500]
     claim.status = ClaimStatus.DISPUTED
@@ -349,6 +388,20 @@ def flag_suspicious_claim(claim_id: int, actor: User, reason: str) -> LostFoundC
         entity_id=claim.id,
         details={"reason": claim.suspicious_reason},
     )
+    if newly_flagged:
+        admin_ids = [
+            u.id
+            for u in User.query.filter_by(role=SystemRole.ADMINISTRATOR, is_active=True).all()
+            if u.id != actor.id
+        ]
+        if admin_ids:
+            create_notifications_for_users(
+                admin_ids,
+                category="LOST_FOUND",
+                title=f"Suspicious Claim Flagged: {claim.item.item_name}",
+                message="A claim has been flagged for administrator dispute review.",
+                link_path="/lost-found",
+            )
     db.session.commit()
     return claim
 
@@ -387,6 +440,22 @@ def post_claim_message(claim_id: int, actor: User, body: str) -> LostFoundMessag
 
     msg = LostFoundMessage(claim_id=claim.id, sender_id=actor.id, body=cleaned)
     db.session.add(msg)
+    # Never include private message body in notification content.
+    if actor.id == claim.claimant_id:
+        recipients = [claim.item.reporter_id]
+    elif actor.id == claim.item.reporter_id:
+        recipients = [claim.claimant_id]
+    else:
+        recipients = [claim.item.reporter_id, claim.claimant_id]
+    recipients = [uid for uid in recipients if uid != actor.id]
+    if recipients:
+        create_notifications_for_users(
+            recipients,
+            category="LOST_FOUND",
+            title=f"New Message: {claim.item.item_name}",
+            message="You received a new message on your Lost & Found claim.",
+            link_path="/lost-found",
+        )
     db.session.commit()
     return msg
 
@@ -407,6 +476,7 @@ def admin_resolve_dispute(
             code="VALIDATION_ERROR",
         )
 
+    was_disputed = claim.status == ClaimStatus.DISPUTED
     now = utcnow()
     claim.decision_note = (note or "").strip()[:500] or None
     claim.decided_at = now
@@ -431,5 +501,21 @@ def admin_resolve_dispute(
         entity_id=claim.id,
         details={"action": normalized},
     )
+    participants = [
+        uid for uid in {claim.item.reporter_id, claim.claimant_id} if uid != admin.id
+    ]
+    if was_disputed and participants:
+        outcome_map = {
+            "DISMISS_CLAIM": "Claim dismissed and item reopened.",
+            "RESTORE_OPEN": "Dispute cleared and claim restored for review.",
+            "REMOVE_ITEM": "Item removed by administrator moderation.",
+        }
+        create_notifications_for_users(
+            participants,
+            category="LOST_FOUND",
+            title=f"Dispute Resolved: {claim.item.item_name}",
+            message=(claim.decision_note or outcome_map[normalized])[:240],
+            link_path="/lost-found",
+        )
     db.session.commit()
     return claim

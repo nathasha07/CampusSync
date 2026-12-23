@@ -372,19 +372,19 @@ def test_resource_exchange_lend_exchange_giveaway_and_removed_listing(app):
         assert get_student_reputation_summary(s4)["total_points"] == 10
         assert ContributionEvent.query.filter_by(user_id=fac.id).count() == 0
 
-        # --- REMOVED listing completes, awards 0, logs audit, NO notification ---
+        # --- REMOVED listing completes, awards 0, logs audit, NO REPUTATION notification ---
         s5 = _create_user("re5@campus.edu", "S5")
         rem_listing, rem_req = _make_approved_request(
             s5, s4, ExchangePreference.GIVE_AWAY, "Removed Item", listing_removed=True
         )
         db.session.commit()
-        notif_before = Notification.query.count()
+        notif_before = Notification.query.filter_by(category="REPUTATION").count()
         rem_res = confirm_request_completion(rem_req.id, s4)
         assert rem_res["completed"] is True
         assert rem_res["reputation"]["awarded"] is False
         assert rem_res["reputation"]["skipped_reason"] == "LISTING_REMOVED"
         assert db.session.get(ResourceListing, rem_listing.id).status == ResourceStatus.REMOVED
-        assert Notification.query.count() == notif_before
+        assert Notification.query.filter_by(category="REPUTATION").count() == notif_before
         assert AuditLog.query.filter_by(action="REPUTATION_SKIPPED_REMOVED_LISTING").count() == 1
 
 
@@ -406,15 +406,15 @@ def test_symmetric_cooldown_revocation_reinstatement_and_expiry(app):
         # Day 5 (reversed direction & different type): B -> A EXCHANGE blocked by cooldown
         _, r2 = _make_approved_request(b, a, ExchangePreference.EXCHANGE, "Swap During Cooldown")
         db.session.commit()
-        notif_before = Notification.query.count()
+        notif_before = Notification.query.filter_by(category="REPUTATION").count()
         confirm_request_completion(r2.id, b)
         res2 = confirm_request_completion(r2.id, a)
         assert res2["completed"] is True
         assert res2["reputation"]["awarded"] is False
         assert res2["reputation"]["skipped_reason"] == "PAIR_COOLDOWN"
         assert "30-day" in res2["reputation"]["explanation"]
-        # Must NOT send notification for skipped cooldown points
-        assert Notification.query.count() == notif_before
+        # Must NOT send a REPUTATION notification for skipped cooldown points
+        assert Notification.query.filter_by(category="REPUTATION").count() == notif_before
         assert AuditLog.query.filter_by(action="REPUTATION_SKIPPED_COOLDOWN").count() == 1
 
         # Revoke ONLY one event -> other AWARDED event still holds cooldown

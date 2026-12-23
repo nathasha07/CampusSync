@@ -1,7 +1,7 @@
 # CampusSync – Project Progress Tracker
 
 ## Current Phase
-**Phase 15 – Analytics** (Completed — awaiting review and commit checkpoint; Phase 13 postponed until after Phase 16)
+**Phase 16 – Notifications** (Completed — awaiting review and commit checkpoint; Phase 13 AI Campus Assistant postponed next)
 
 ---
 
@@ -95,13 +95,26 @@
   - **Validation, Privacy & Dashboard Consistency:** Enforced strict `YYYY-MM-DD` half-open `[date_from, date_to + 1 day)` UTC filtering (`422` for invalid or reversed ranges), SQLite/MySQL 8.0 portable SQLAlchemy aggregations (zero N+1 queries), zero PII exposure (no emails, phones, student/faculty IDs, complaint descriptions, verification answers, raw audit details, or IPs), and fixed `dashboard.py` Admin `department_stats` so `student_counts`/`faculty_counts` exclude inactive users.
   - **Frontend Analytics Dashboard & Custom Charts (Step 3):** Created `types/analytics.ts`, `services/analyticsService.ts`, dependency-free accessible React SVG/CSS chart primitives (`AnalyticsCharts.tsx`: `ScopeBadge`, `AnalyticsKpiCard`, `HorizontalBarChart`, `GroupedBarChart`, `StackedBarChart`, `DonutChart`, `TrendLineChart`; zero new npm dependencies, zero `dangerouslySetInnerHTML`), and `AdminAnalyticsPage.tsx` (`/admin/analytics`, protected with `allowedRoles={["ADMINISTRATOR"]}`, added under `Administration` in `AppLayout.tsx`). Features React Query caching (`staleTime: 60_000`), date presets (`Last 7 days`, `Last 30 days`, `Last 90 days`, `All time`), custom range validation, `Refresh` button, light/dark themes, explicit **`Current` / `Selected Period` / `All-time`** scope badges, empty/zero-value/loading/error/retry states, and zero leaderboard/rankings.
   - **Independent Backend Review (Step 2.5):** Verdict **`PASS WITH WARNINGS`** — zero Critical or High findings; known non-blocking limitations documented below.
+  - Committed checkpoint: `b7aef5d Complete Phase 15 - Analytics Dashboard`.
+- **Phase 16 – Notifications**
+  - **Core Backend Hardening & Pagination (Step 1):** Hardened `create_notifications_for_users()` (strict `validate_notification_link_path()` rejecting external/protocol-relative/unsafe schemes, backslashes, control chars, and `> 200` chars with `422`; deduplication; positive-integer checks; active-only `User.is_active.is_(True)` DB filtering; **no internal commits**), fixed `DEPARTMENT` bulletin inactive-user targeting, and added `list_user_notifications_paginated()` (`page`, `per_page` `1–50` default `20`, `category`, `unread_only`, independent global `unread_count`, distinct `categories`, and `pagination` metadata) wired into `GET /api/v1/notifications/`.
+  - **Cross-Module Notification Integrations & Review Hardening (Step 2):**
+    - **Resource Exchange (`resource_service.py`):** Integrated `RESOURCE_EXCHANGE` alerts (`/resources`) for new requests, approve/reject, competing auto-reject, return confirmation, dual `EXCHANGE` confirmations, `GIVE_AWAY` completion, cancellation, reports to active Admins (no reporter details leaked), moderation, and report resolution — with actor exclusion and transition guards preventing duplicate alerts on repeated `moderate_listing()` / `resolve_report()` calls, overlapping `moderate(REMOVED)` + `resolve_report(remove_listing=True)`, and legacy same-user `owner_id == reporter_id` rows.
+    - **Lost & Found (`lost_found_service.py`):** Integrated `LOST_FOUND` alerts (`/lost-found`) for new claims (omits `verification_answer`), approve/reject, resolution + competing `Claim Closed`, suspicious-claim alerts to active Admins (omits reason), participant messages (never includes private message body), and dispute resolution — with transition guards preventing duplicate alerts on repeated flagging or dispute resolution.
+    - **Ride Sharing (`ride_service.py`):** Integrated `RIDE_SHARING` alerts (`/rides`) for seat requests, approve/reject/cancel, and `CANCELLED`/`REMOVED`/`COMPLETED` transitions, plus a focused **terminal-state validation fix** rejecting any further transitions out of `COMPLETED`, `CANCELLED`, or `REMOVED` for both regular users and Admins with `409 INVALID_STATE` (zero mutation to `moderation_note`, requests, or notifications).
+    - **Campus Bulletin (`bulletin_service.py` + `notification_service.py`):** Extracted shared `_resolve_bulletin_recipient_ids()` (returning `[]` defensively if a `DEPARTMENT` notice lacks `department_id`), added `actor_user_id` to `notify_bulletin_published()` so Admin publishing another author's draft excludes the publishing Admin, and added `notify_bulletin_updated()` for published `NORMAL → IMPORTANT/URGENT` notice escalations and `PUBLISHED → CANCELLED` notice/event transitions (blocking `DRAFT → CANCELLED`, `DRAFT → URGENT`, `ARCHIVED → CANCELLED`, and duplicates).
+  - **Frontend Notification Layer, Bell & Page Polish (Step 3):**
+    - Created dedicated `types/notification.ts`, `services/notificationService.ts`, and `utils/notifications.ts` (`isSafeInternalPath()` client-side defense-in-depth, category & timestamp formatters), keeping thin backward-compatible re-exports in `types/bulletin.ts` and `services/bulletinService.ts`.
+    - Upgraded `AppLayout.tsx` notification bell/dropdown (`per_page: 5`, `staleTime: 60_000`, `refetchOnWindowFocus: false`, no polling, `99+` badge cap, `aria-haspopup="true"`, clickable mark-read + safe navigate, Mark All Read, Escape & outside-click dismissal, loading/empty/error+retry states).
+    - Upgraded `NotificationsPage.tsx` with All/Unread toggle, backend-driven category filter `<select>`, pagination (`PER_PAGE = 10` with auto-clamp), read/unread badges, formatted category & `<time>` timestamp, clickable mark-read + safe navigate, individual & bulk read actions with inline error alerts, loading/empty/filtered-empty/error+retry states, and responsive layout.
+  - **Final Integration & Security Audit (Step 4):** Confirmed exact JSON parity between `Notification.to_dict()` / paginated API and TypeScript types; confirmed all 8 backend notification `link_path` values (`/academic-resources`, `/bulletin`, `/complaints`, `/lost-found`, `/reputation`, `/resources`, `/rides`, `/services`) map to registered authenticated routes in `App.tsx`; confirmed `Notification(...)` is instantiated only inside `create_notifications_for_users()` with zero internal commits; confirmed cross-user `mark_notification_read` ownership (`404`), active-only filtering, and zero sensitive data leakage.
 
 ---
 
 ## Pending Tasks
-- **Phase 15** — Documentation updated; awaiting review and Git commit checkpoint. (Also includes uncommitted post-Phase 14 polish in `AdminReputationPage.tsx` defaulting the status filter to `AWARDED`.)
-- **Phase 13** — Intentionally postponed until after Phase 16.
-- **Phase 16+** — Not started.
+- **Phase 16** — Documentation updated; awaiting review and Git commit checkpoint.
+- **Phase 13 (AI Campus Assistant)** — Intentionally postponed until after Phase 16; ready to plan next once Phase 16 is committed.
+- **Phase 17+** — Not started.
 
 ## Additional Admin Enhancements (Completed)
 - **Safe Delete Department (`DELETE /api/v1/departments/<dept_id>`)**
@@ -211,6 +224,28 @@
 - `frontend/src/layouts/AppLayout.tsx` (added `Analytics` link under `Administration`)
 - `frontend/src/pages/admin/AdminReputationPage.tsx` and `frontend/src/pages/admin/AdminReputationPage.test.tsx` (defaulted status filter to `AWARDED` and `Reset Filters` restores `AWARDED`)
 
+## Files Created (Phase 16)
+- `backend/tests/test_notifications.py`
+- `frontend/src/types/notification.ts`
+- `frontend/src/services/notificationService.ts`
+- `frontend/src/utils/notifications.ts`
+- `frontend/src/layouts/AppLayout.test.tsx`
+- `frontend/src/pages/NotificationsPage.test.tsx`
+
+## Files Modified (Phase 16)
+- `backend/app/routes/notifications.py` (wired paginated, filtered `list_user_notifications_paginated()`)
+- `backend/app/services/notification_service.py` (link validation, active-only filtering, dedup, no internal commit, shared bulletin recipient resolver, `notify_bulletin_published(actor_user_id=...)`, `notify_bulletin_updated()`, pagination)
+- `backend/app/services/bulletin_service.py` (actor-excluded publish, `PUBLISHED → CANCELLED` and `NORMAL → IMPORTANT/URGENT` transition triggers)
+- `backend/app/services/resource_service.py` (`RESOURCE_EXCHANGE` notifications + `moderate_listing()`/`resolve_report()` duplicate guards)
+- `backend/app/services/lost_found_service.py` (`LOST_FOUND` privacy-safe notifications + `flag_suspicious_claim()`/`admin_resolve_dispute()` duplicate guards)
+- `backend/app/services/ride_service.py` (`RIDE_SHARING` notifications + terminal-state validation for `COMPLETED`/`CANCELLED`/`REMOVED`)
+- `backend/tests/test_reputation_engine.py` (scoped two skipped-award assertions to `category="REPUTATION"`)
+- `backend/tests/test_rides.py` (added terminal-state transition rejection tests)
+- `frontend/src/types/bulletin.ts` and `frontend/src/services/bulletinService.ts` (backward-compatible re-exports from dedicated notification layer)
+- `frontend/src/layouts/AppLayout.tsx` (upgraded bell badge, dropdown, keyboard/outside-click handling, safe navigation, mark-all-read, loading/error states)
+- `frontend/src/pages/NotificationsPage.tsx` (All/Unread toggle, backend category filter, pagination, clickable mark-read + navigate, responsive layout)
+- `frontend/src/pages/CampusMapPage.test.tsx` (updated mock path to `../services/notificationService`)
+
 ## Database Changes
 - Applied Alembic migration `e696c8a1009f` (down_revision `112d33e47bfb`) to MySQL `campussync_db`: added `academic_resources` and `academic_resource_reports` (31 tables total).
 - Applied Alembic migration `f960e3ec2b85` (down_revision `e696c8a1009f`) to MySQL `campussync_db`: added `campus_buildings`, `campus_floors`, and `campus_rooms` (**34 tables total**).
@@ -237,6 +272,11 @@
   - TypeScript check (`npx tsc --noEmit`): **Passed** (0 errors).
   - Frontend Production Build (`npm run build`): **Passed** (`tsc -b && vite build`, 15.60s; `1783` modules transformed; `dist/assets/index-BcsxPXT8.js` 855.51 kB, pre-existing Vite chunk-size advisory only).
   - Live MySQL 8.0 read-only smoke test: Verified all 5 `/api/v1/analytics/*` endpoints and `dashboard/summary` returned HTTP `200` with exact live counts; `flask db heads` = `c4a7e29b1d05 (head)`; `flask db check` = `No new upgrade operations detected.`
+- **Phase 16 verified results (Steps 1–4 + Ride terminal-state fix):**
+  - Backend Pytest (`python -m pytest -q`): **73/73 passed** (116.31s; 0 failed, 0 errors, 0 skipped), including 13 notification tests and terminal-state ride tests.
+  - Frontend Vitest sequential (`npx vitest run --no-file-parallelism`): **52/52 passed** across 20 test files (138.60s; 0 failed, 0 skipped), including `AppLayout.test.tsx` (7) and `NotificationsPage.test.tsx` (5).
+  - TypeScript check & Production Build (`npm run build` → `tsc -b && vite build`): **Passed** (17.77s; `1785` modules transformed; `dist/assets/index-D7z8-DCV.js` 865.09 kB / gzip 221.57 kB, pre-existing Vite chunk-size advisory only).
+  - Database schema unchanged: no new migrations or seed changes (`c4a7e29b1d05`, 39 tables).
 
 ## Known Limitations (Phase 15)
 - `academic_resources.download_count` is a cumulative counter (no per-download timestamp table); `all_time_downloads` carries `downloads_scope: "ALL_TIME"`.
@@ -250,8 +290,16 @@
 - No Google Forms click tracking, Campus Map view tracking, or session-duration tracking exists without new tables.
 - Parallel Vitest execution can occasionally hit RTL's default `1000ms` timeout in `AdminCampusMapPage.test.tsx` (`findByText("ASAP")`) under heavy Windows CPU load; sequential execution passes `18/18` (`40/40`).
 
+## Known Limitations (Phase 16)
+- `EventDetail` has no `priority` column in the current schema — priority escalation notifications (`NORMAL → IMPORTANT/URGENT`) apply to `NOTICE` bulletins only; cancellation notifications apply to both published `NOTICE` and `EVENT` bulletins.
+- In `Resource Exchange`, completing an already-`APPROVED` request on a `REMOVED` listing sends standard completion wording (`Completed` / `Return Confirmed`) without explicitly noting the listing remains removed and zero reputation points were awarded.
+- In `Campus Bulletin`, cycling a published notice `NORMAL → URGENT → NORMAL → URGENT` will notify again on the second escalation because `old_priority` is `NORMAL`.
+- Pre-existing Vite chunk-size advisory (`>500 kB` minified JS bundle) and Node `ExperimentalWarning: localStorage` / React Router v7 future-flag warnings remain unchanged.
+- Live browser E2E testing of the notification bell against a running MySQL-backed server was not re-executed in this step; integration parity was verified via automated tests, route-map audits, and type/API inspection.
+
 ## Decisions Confirmed by User
 - Phase 11 decisions: Support PDF, JPG/JPEG, PNG, DOCX, PPTX, TXT (max 10 MB, content-validated); all authenticated roles can upload; uploaders edit/remove own files and Admins moderate all; Student dashboard counts active resources in the student's department.
 - Phase 12 decisions: Static illustrated 2D COET campus map (no GPS/3D/paid APIs); Central Library / COET Library on Administrative Block First Floor (no separate library building); `College Faculty Parking` (`landmark-faculty-parking`); 3 outdoor `Lab` blocks remain overview-only landmarks; EEE Basement 1 combined lab polygon searchable by either name; Mechanical 1F three stacked `Seminar Hall` polygons; ECE GF dual `Faculty Room` labels; source spellings preserved (`Meterology Lab`, `CAD/CM Lab`, `NOS Lab`, `CG Lab`, `Office`, `Administrative Office`); final Administrative Block GF layout with exterior `Print Shop` & `TBI`, `ASAP` above `Sports Room` (door-swing arcs removed), and `Union Room` in SE corner; Admin UI uses Deactivate / Reactivate only (no hard-delete, overview SVG replacement excluded from Step 6C).
 - Phase 14 decisions: Student-only points (non-students receive HTTP `200` with `eligible: false` on `/me/*`); 7 rules and 9 badges with exact approved point values and thresholds; symmetric 30-day Resource Exchange cooldown across all types and both directions (revoked excluded, reinstated keeps original timestamp); self-pair rule enforced in service layer (MySQL 8.0 Error 3823 fix); append-only badge history (`user_badge_id` nullable `ON DELETE SET NULL`); strict `422` validation for non-object JSON, non-string fields, `summary > 255`, and `note > 500`; `actor_user_id` stripped from student badge history; **no leaderboard, rankings, or competitive comparison feature**; Phase 13 postponed until after Phase 16.
 - Phase 15 decisions: Administrator-only analytics APIs and UI (`/admin/analytics`); dependency-free React SVG/CSS chart components (no Recharts or added npm packages); no new DB tables or migrations; strict zero-PII and aggregate-only reputation metrics (no leaderboards or rankings); fixed `dashboard.py` `department_stats` to exclude inactive students and faculty; explicit `Current` / `Selected Period` / `All-time` metric scope labeling.
+- Phase 16 decisions: Zero new DB tables, migrations, or npm packages; no leaderboard introduced; strict same-origin relative `link_path` validation on both backend and frontend; no aggressive polling (React Query `staleTime` + `refetchOnWindowFocus: false`); Ride Sharing `COMPLETED`, `CANCELLED`, and `REMOVED` enforced as terminal states (`409 INVALID_STATE` for both users and Admins); original bulletin author receives notification when an Admin publishes their draft while the publishing Admin is excluded.

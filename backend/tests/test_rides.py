@@ -351,3 +351,172 @@ def test_geocode_rate_limiting_triggers_429(monkeypatch):
     finally:
         limiter.reset()
         limiter.enabled = False
+
+
+def test_ride_terminal_states_reject_further_transitions(app, client, seed_users):
+    from datetime import time as dt_time
+
+    from app.models.notification import Notification
+    from app.models.ride import Ride, RideRequest, RideRequestStatus, RideStatus
+
+    owner_token = _login(client, seed_users["hod_email"], "Campus@1234")
+    passenger_token = _login(client, seed_users["student_email"], "Campus@1234")
+    admin_token = _login(client, seed_users["admin_email"], "Campus@1234")
+
+    def _create_ride(dest: str) -> int:
+        with app.app_context():
+            owner = User.query.filter_by(email=seed_users["hod_email"]).first()
+            ride = Ride(
+                owner_id=owner.id,
+                pickup_name="Campus Gate",
+                pickup_lat=11.0,
+                pickup_lng=75.0,
+                destination_name=dest,
+                destination_lat=11.2,
+                destination_lng=75.2,
+                departure_date=date.today() + timedelta(days=2),
+                departure_time=dt_time(10, 0),
+                vehicle_details="Car",
+                total_seats=2,
+                available_seats=2,
+                status=RideStatus.ACTIVE,
+            )
+            db.session.add(ride)
+            db.session.commit()
+            return ride.id
+
+    # 1. COMPLETED ride rejects CANCELLED (owner & admin) and REMOVED (admin); keeps request APPROVED & no new notifs
+    completed_id = _create_ride("Completed Terminal")
+    req_id = client.post(
+        f"/api/v1/rides/{completed_id}/requests",
+        headers=_auth(passenger_token),
+        json={"seats_requested": 1},
+    ).get_json()["data"]["request"]["id"]
+    assert (
+        client.post(
+            f"/api/v1/rides/requests/{req_id}/decide",
+            headers=_auth(owner_token),
+            json={"action": "APPROVE"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"/api/v1/rides/{completed_id}/status",
+            headers=_auth(owner_token),
+            json={"status": "COMPLETED"},
+        ).status_code
+        == 200
+    )
+
+    with app.app_context():
+        notif_before_completed = Notification.query.count()
+
+    for tok, url, payload in (
+        (owner_token, f"/api/v1/rides/{completed_id}/status", {"status": "CANCELLED"}),
+        (admin_token, f"/api/v1/rides/{completed_id}/status", {"status": "CANCELLED"}),
+        (admin_token, f"/api/v1/rides/{completed_id}/status", {"status": "COMPLETED"}),
+        (
+            admin_token,
+            f"/api/v1/rides/admin/{completed_id}/moderate",
+            {"status": "REMOVED", "moderation_note": "Should not apply"},
+        ),
+    ):
+        resp = client.post(url, headers=_auth(tok), json=payload)
+        assert resp.status_code == 409, f"Expected 409 for {url} {payload}, got {resp.status_code}"
+        assert resp.get_json()["error"]["code"] == "INVALID_STATE"
+
+    with app.app_context():
+        ride = db.session.get(Ride, completed_id)
+        req = db.session.get(RideRequest, req_id)
+        assert ride.status == RideStatus.COMPLETED
+        assert ride.moderation_note is None
+        assert req.status == RideRequestStatus.APPROVED
+        assert Notification.query.count() == notif_before_completed
+
+    # 2. CANCELLED ride rejects COMPLETED (owner & admin) and REMOVED (admin); keeps request CANCELLED & no new notifs
+    cancelled_id = _create_ride("Cancelled Terminal")
+    c_req_id = client.post(
+        f"/api/v1/rides/{cancelled_id}/requests",
+        headers=_auth(passenger_token),
+        json={"seats_requested": 1},
+    ).get_json()["data"]["request"]["id"]
+    assert (
+        client.post(
+            f"/api/v1/rides/{cancelled_id}/status",
+            headers=_auth(owner_token),
+            json={"status": "CANCELLED"},
+        ).status_code
+        == 200
+    )
+
+    with app.app_context():
+        notif_before_cancelled = Notification.query.count()
+
+    for tok, url, payload in (
+        (owner_token, f"/api/v1/rides/{cancelled_id}/status", {"status": "COMPLETED"}),
+        (admin_token, f"/api/v1/rides/{cancelled_id}/status", {"status": "COMPLETED"}),
+        (
+            admin_token,
+            f"/api/v1/rides/admin/{cancelled_id}/moderate",
+            {"status": "REMOVED", "moderation_note": "Too late"},
+        ),
+    ):
+        resp = client.post(url, headers=_auth(tok), json=payload)
+        assert resp.status_code == 409
+        assert resp.get_json()["error"]["code"] == "INVALID_STATE"
+
+    with app.app_context():
+        ride = db.session.get(Ride, cancelled_id)
+        req = db.session.get(RideRequest, c_req_id)
+        assert ride.status == RideStatus.CANCELLED
+        assert ride.moderation_note is None
+        assert req.status == RideRequestStatus.CANCELLED
+        assert Notification.query.count() == notif_before_cancelled
+
+    # 3. REMOVED ride rejects CANCELLED & COMPLETED (owner & admin); keeps moderation_note & no new notifs
+    removed_id = _create_ride("Removed Terminal")
+    r_req_id = client.post(
+        f"/api/v1/rides/{removed_id}/requests",
+        headers=_auth(passenger_token),
+        json={"seats_requested": 1},
+    ).get_json()["data"]["request"]["id"]
+    assert (
+        client.post(
+            f"/api/v1/rides/admin/{removed_id}/moderate",
+            headers=_auth(admin_token),
+            json={"status": "REMOVED", "moderation_note": "Original note"},
+        ).status_code
+        == 200
+    )
+
+    with app.app_context():
+        notif_before_removed = Notification.query.count()
+
+    for tok, payload in (
+        (owner_token, {"status": "CANCELLED"}),
+        (admin_token, {"status": "CANCELLED"}),
+        (owner_token, {"status": "COMPLETED"}),
+        (admin_token, {"status": "COMPLETED"}),
+    ):
+        resp = client.post(
+            f"/api/v1/rides/{removed_id}/status", headers=_auth(tok), json=payload
+        )
+        assert resp.status_code == 409
+        assert resp.get_json()["error"]["code"] == "INVALID_STATE"
+
+    with app.app_context():
+        ride = db.session.get(Ride, removed_id)
+        req = db.session.get(RideRequest, r_req_id)
+        assert ride.status == RideStatus.REMOVED
+        assert ride.moderation_note == "Original note"
+        assert req.status == RideRequestStatus.CANCELLED
+        assert Notification.query.count() == notif_before_removed
+
+    # 4. Authorization check remains enforced before terminal state check for non-owner student
+    unauth = client.post(
+        f"/api/v1/rides/{completed_id}/status",
+        headers=_auth(passenger_token),
+        json={"status": "CANCELLED"},
+    )
+    assert unauth.status_code == 403

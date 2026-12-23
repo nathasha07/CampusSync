@@ -19,7 +19,10 @@ from app.models.bulletin import (
 )
 from app.models.department import Department
 from app.models.user import SystemRole, User
-from app.services.notification_service import notify_bulletin_published
+from app.services.notification_service import (
+    notify_bulletin_published,
+    notify_bulletin_updated,
+)
 from app.utils.audit import record_audit_log
 from app.utils.errors import APIError
 from app.utils.uploads import (
@@ -385,7 +388,7 @@ def create_bulletin(
 
     db.session.flush()
     if status == BulletinStatus.PUBLISHED:
-        notify_bulletin_published(bulletin)
+        notify_bulletin_published(bulletin, actor_user_id=author.id)
 
     record_audit_log(
         action="BULLETIN_CREATED",
@@ -408,6 +411,15 @@ def update_bulletin(bulletin_id: int, actor: User, data: dict) -> Bulletin:
     if bulletin.author_id != actor.id and not is_admin:
         raise APIError("Only the author or an administrator can edit this bulletin.", status_code=403, code="FORBIDDEN")
 
+    old_status = bulletin.status
+    old_priority = (
+        bulletin.notice_detail.priority
+        if bulletin.content_type == BulletinType.NOTICE and bulletin.notice_detail
+        else None
+    )
+    just_published = False
+    priority_escalated = False
+
     if "title" in data and (data["title"] or "").strip():
         bulletin.title = data["title"].strip()[:200]
     if "description" in data and (data["description"] or "").strip():
@@ -425,7 +437,7 @@ def update_bulletin(bulletin_id: int, actor: User, data: dict) -> Bulletin:
         bulletin.status = new_status
         if new_status == BulletinStatus.PUBLISHED and bulletin.published_at is None:
             bulletin.published_at = utcnow()
-            notify_bulletin_published(bulletin)
+            just_published = True
 
     if "moderation_note" in data:
         if not is_admin:
@@ -438,13 +450,29 @@ def update_bulletin(bulletin_id: int, actor: User, data: dict) -> Bulletin:
                 raise APIError("Only administrators can pin or unpin notices.", status_code=403, code="FORBIDDEN")
             bulletin.notice_detail.is_pinned = bool(data["is_pinned"])
         if "priority" in data and data["priority"]:
-            bulletin.notice_detail.priority = NoticePriority(data["priority"].strip().upper())
+            new_priority = NoticePriority(data["priority"].strip().upper())
+            bulletin.notice_detail.priority = new_priority
+            if (
+                old_priority == NoticePriority.NORMAL
+                and new_priority in (NoticePriority.IMPORTANT, NoticePriority.URGENT)
+            ):
+                priority_escalated = True
 
     if bulletin.content_type == BulletinType.EVENT and bulletin.event_detail:
         if "registration_url" in data:
             bulletin.event_detail.registration_url = validate_google_forms_url(data["registration_url"])
         if "venue" in data and (data["venue"] or "").strip():
             bulletin.event_detail.venue = data["venue"].strip()[:200]
+
+    if just_published:
+        notify_bulletin_published(bulletin, actor_user_id=actor.id)
+    elif (
+        old_status == BulletinStatus.PUBLISHED
+        and bulletin.status == BulletinStatus.CANCELLED
+    ):
+        notify_bulletin_updated(bulletin, event_kind="CANCELLED", actor_user_id=actor.id)
+    elif priority_escalated and bulletin.status == BulletinStatus.PUBLISHED:
+        notify_bulletin_updated(bulletin, event_kind="ESCALATED", actor_user_id=actor.id)
 
     record_audit_log(
         action="BULLETIN_UPDATED",

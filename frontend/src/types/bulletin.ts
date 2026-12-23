@@ -41,16 +41,7 @@ export interface BulletinItem {
   event?: EventDetails;
 }
 
-export interface NotificationItem {
-  id: number;
-  category: string;
-  title: string;
-  message: string;
-  link_path: string | null;
-  is_read: boolean;
-  read_at: string | null;
-  created_at: string | null;
-}
+export type { NotificationItem } from "./notification";
 
 export const NOTICE_CATEGORIES = [
   "OFFICIAL",

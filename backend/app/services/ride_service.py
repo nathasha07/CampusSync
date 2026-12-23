@@ -9,6 +9,7 @@ from app.extensions import db
 from app.models.base import utcnow
 from app.models.ride import Ride, RideRequest, RideRequestStatus, RideStatus
 from app.models.user import SystemRole, User
+from app.services.notification_service import create_notifications_for_users
 from app.services.routing_service import calculate_driving_route, validate_coordinates
 from app.utils.audit import record_audit_log
 from app.utils.errors import APIError
@@ -225,6 +226,14 @@ def request_ride_seat(
         status=RideRequestStatus.PENDING,
     )
     db.session.add(req)
+    if ride.owner_id != passenger.id:
+        create_notifications_for_users(
+            [ride.owner_id],
+            category="RIDE_SHARING",
+            title=f"New Seat Request: {ride.destination_name}",
+            message=f"A passenger requested {seats} seat(s) for your ride on {ride.departure_date.isoformat()}.",
+            link_path="/rides",
+        )
     db.session.commit()
     return req
 
@@ -258,6 +267,14 @@ def decide_ride_request(
         req.status = RideRequestStatus.REJECTED
         req.decision_note = note
         req.decided_at = now
+        if req.passenger_id != actor.id:
+            create_notifications_for_users(
+                [req.passenger_id],
+                category="RIDE_SHARING",
+                title=f"Seat Request Rejected: {req.ride.destination_name}",
+                message=(note or "Your ride seat request was declined.")[:240],
+                link_path="/rides",
+            )
         db.session.commit()
         return req
 
@@ -280,6 +297,17 @@ def decide_ride_request(
     req.status = RideRequestStatus.APPROVED
     req.decision_note = note
     req.decided_at = now
+    if req.passenger_id != actor.id:
+        create_notifications_for_users(
+            [req.passenger_id],
+            category="RIDE_SHARING",
+            title=f"Seat Request Approved: {ride.destination_name}",
+            message=(
+                note
+                or f"Your request for {req.seats_requested} seat(s) on {ride.departure_date.isoformat()} was approved."
+            )[:240],
+            link_path="/rides",
+        )
     db.session.commit()
     return req
 
@@ -311,6 +339,15 @@ def cancel_ride_request(request_id: int, passenger: User) -> RideRequest:
         if ride.status == RideStatus.FULL and ride.available_seats > 0:
             ride.status = RideStatus.ACTIVE
 
+    if ride.owner_id != passenger.id:
+        create_notifications_for_users(
+            [ride.owner_id],
+            category="RIDE_SHARING",
+            title=f"Seat Request Cancelled: {ride.destination_name}",
+            message="A passenger cancelled their seat request for your ride.",
+            link_path="/rides",
+        )
+
     db.session.commit()
     return req
 
@@ -332,17 +369,28 @@ def update_ride_status(
     if target_status == RideStatus.REMOVED:
         if not is_admin:
             raise APIError("Only administrators can remove rides.", status_code=403, code="FORBIDDEN")
-        ride.moderation_note = (moderation_note or "").strip()[:500] or None
     elif ride.owner_id != actor.id and not is_admin:
         raise APIError("Only the ride owner can manage this ride.", status_code=403, code="FORBIDDEN")
 
-    if target_status not in (RideStatus.CANCELLED, RideStatus.COMPLETED, RideStatus.REMOVED):
+    terminal_statuses = (RideStatus.COMPLETED, RideStatus.CANCELLED, RideStatus.REMOVED)
+    if target_status not in terminal_statuses:
         raise APIError(
             "Ride status can only transition to CANCELLED, COMPLETED, or REMOVED.",
             status_code=400,
             code="INVALID_STATE",
         )
 
+    if ride.status in terminal_statuses:
+        raise APIError(
+            f"Cannot change status of a ride that is already {ride.status.value}.",
+            status_code=409,
+            code="INVALID_STATE",
+        )
+
+    if target_status == RideStatus.REMOVED:
+        ride.moderation_note = (moderation_note or "").strip()[:500] or None
+
+    old_status = ride.status
     ride.status = target_status
     if target_status in (RideStatus.CANCELLED, RideStatus.REMOVED):
         now = utcnow()
@@ -354,6 +402,43 @@ def update_ride_status(
             r.status = RideRequestStatus.CANCELLED
             r.decision_note = f"Ride was {target_status.value.lower()}."
             r.decided_at = now
+        if old_status != target_status:
+            passenger_ids = [r.passenger_id for r in open_reqs if r.passenger_id != actor.id]
+            if passenger_ids:
+                create_notifications_for_users(
+                    passenger_ids,
+                    category="RIDE_SHARING",
+                    title=f"Ride {target_status.value.title()}: {ride.destination_name}",
+                    message=f"The ride scheduled for {ride.departure_date.isoformat()} was {target_status.value.lower()}.",
+                    link_path="/rides",
+                )
+            if target_status == RideStatus.REMOVED and ride.owner_id != actor.id:
+                create_notifications_for_users(
+                    [ride.owner_id],
+                    category="RIDE_SHARING",
+                    title=f"Ride Removed: {ride.destination_name}",
+                    message=(ride.moderation_note or "Your ride was removed by an administrator.")[:240],
+                    link_path="/rides",
+                )
+    elif target_status == RideStatus.COMPLETED and old_status != RideStatus.COMPLETED:
+        approved_ids = [
+            uid
+            for (uid,) in db.session.query(RideRequest.passenger_id)
+            .filter(
+                RideRequest.ride_id == ride.id,
+                RideRequest.status == RideRequestStatus.APPROVED,
+            )
+            .all()
+            if uid != actor.id
+        ]
+        if approved_ids:
+            create_notifications_for_users(
+                approved_ids,
+                category="RIDE_SHARING",
+                title=f"Ride Completed: {ride.destination_name}",
+                message=f"The ride on {ride.departure_date.isoformat()} has been marked completed.",
+                link_path="/rides",
+            )
 
     record_audit_log(
         action="RIDE_STATUS_UPDATED",

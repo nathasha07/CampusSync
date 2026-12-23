@@ -19,6 +19,7 @@ from app.models.resource import (
     ResourceStatus,
 )
 from app.models.user import SystemRole, User
+from app.services.notification_service import create_notifications_for_users
 from app.services.reputation_service import record_resource_exchange_awards
 from app.utils.audit import record_audit_log
 from app.utils.errors import APIError
@@ -274,6 +275,14 @@ def create_resource_request(
         status=ResourceRequestStatus.PENDING,
     )
     db.session.add(req)
+    if listing.owner_id != requester.id:
+        create_notifications_for_users(
+            [listing.owner_id],
+            category="RESOURCE_EXCHANGE",
+            title=f"New Resource Request: {listing.title}",
+            message=f"You received a {listing.preference.value.replace('_', ' ').lower()} request.",
+            link_path="/resources",
+        )
     db.session.commit()
     return req
 
@@ -312,6 +321,14 @@ def decide_resource_request(
         req.status = ResourceRequestStatus.REJECTED
         req.owner_response_note = note
         req.decided_at = now
+        if req.requester_id != owner.id:
+            create_notifications_for_users(
+                [req.requester_id],
+                category="RESOURCE_EXCHANGE",
+                title=f"Request Rejected: {listing.title}",
+                message=(note or "Your resource request was declined by the owner.")[:240],
+                link_path="/resources",
+            )
         db.session.commit()
         return req
 
@@ -341,6 +358,24 @@ def decide_resource_request(
         other.status = ResourceRequestStatus.REJECTED
         other.owner_response_note = "Resource was allocated to another requester."
         other.decided_at = now
+
+    if req.requester_id != owner.id:
+        create_notifications_for_users(
+            [req.requester_id],
+            category="RESOURCE_EXCHANGE",
+            title=f"Request Approved: {listing.title}",
+            message=(note or "Your resource request was approved by the owner.")[:240],
+            link_path="/resources",
+        )
+    competing_ids = [o.requester_id for o in competing if o.requester_id != owner.id]
+    if competing_ids:
+        create_notifications_for_users(
+            competing_ids,
+            category="RESOURCE_EXCHANGE",
+            title=f"Request Declined: {listing.title}",
+            message="This resource was allocated to another requester.",
+            link_path="/resources",
+        )
 
     db.session.commit()
     return req
@@ -409,6 +444,14 @@ def mark_request_returned(request_id: int, owner: User) -> ResourceRequest:
             "reputation_skipped_reason": reputation_result["skipped_reason"],
         },
     )
+    if req.requester_id != owner.id:
+        create_notifications_for_users(
+            [req.requester_id],
+            category="RESOURCE_EXCHANGE",
+            title=f"Return Confirmed: {listing.title}",
+            message="The owner has confirmed the return of this item.",
+            link_path="/resources",
+        )
     db.session.commit()
     req._reputation_result = reputation_result
     return req
@@ -501,6 +544,15 @@ def confirm_request_completion(request_id: int, actor: User) -> dict:
                 "completed": False,
             },
         )
+        counterparty_id = req.requester_id if is_owner else listing.owner_id
+        if counterparty_id != actor.id:
+            create_notifications_for_users(
+                [counterparty_id],
+                category="RESOURCE_EXCHANGE",
+                title=f"Confirmation Needed: {listing.title}",
+                message="The other participant confirmed the exchange. Please confirm to complete it.",
+                link_path="/resources",
+            )
         db.session.commit()
         return {
             "request": req,
@@ -537,6 +589,20 @@ def confirm_request_completion(request_id: int, actor: User) -> dict:
             "reputation_skipped_reason": reputation_result["skipped_reason"],
         },
     )
+    counterparty_id = req.requester_id if is_owner else listing.owner_id
+    if counterparty_id != actor.id:
+        done_msg = (
+            "The recipient confirmed receipt of your giveaway item."
+            if listing.preference == ExchangePreference.GIVE_AWAY
+            else "Both participants have confirmed the exchange. It is now completed."
+        )
+        create_notifications_for_users(
+            [counterparty_id],
+            category="RESOURCE_EXCHANGE",
+            title=f"Completed: {listing.title}",
+            message=done_msg,
+            link_path="/resources",
+        )
     db.session.commit()
     return {
         "request": req,
@@ -558,6 +624,14 @@ def cancel_resource_request(request_id: int, requester: User) -> ResourceRequest
         raise APIError("Only PENDING requests can be cancelled.", status_code=400, code="INVALID_STATE")
 
     req.status = ResourceRequestStatus.CANCELLED
+    if req.listing and req.listing.owner_id != requester.id:
+        create_notifications_for_users(
+            [req.listing.owner_id],
+            category="RESOURCE_EXCHANGE",
+            title=f"Request Cancelled: {req.listing.title}",
+            message="A requester cancelled their pending request for your listing.",
+            link_path="/resources",
+        )
     db.session.commit()
     return req
 
@@ -592,6 +666,19 @@ def report_listing(listing_id: int, reporter: User, reason: str) -> ResourceRepo
         status=ReportStatus.OPEN,
     )
     db.session.add(report)
+    admin_ids = [
+        u.id
+        for u in User.query.filter_by(role=SystemRole.ADMINISTRATOR, is_active=True).all()
+        if u.id != reporter.id
+    ]
+    if admin_ids:
+        create_notifications_for_users(
+            admin_ids,
+            category="RESOURCE_EXCHANGE",
+            title=f"Resource Reported: {listing.title}",
+            message="A resource listing has been reported for administrator review.",
+            link_path="/resources",
+        )
     db.session.commit()
     return report
 
@@ -604,6 +691,7 @@ def moderate_listing(
     if listing is None:
         raise APIError("Resource listing not found.", status_code=404, code="NOT_FOUND")
 
+    old_status = listing.status
     new_status = _parse_enum(ResourceStatus, status_raw, "status")
     listing.status = new_status
     listing.moderation_note = (moderation_note or "").strip()[:500] or None
@@ -615,6 +703,14 @@ def moderate_listing(
         entity_id=listing.id,
         details={"status": new_status.value, "note": listing.moderation_note},
     )
+    if old_status != new_status and listing.owner_id != admin.id:
+        create_notifications_for_users(
+            [listing.owner_id],
+            category="RESOURCE_EXCHANGE",
+            title=f"Listing {new_status.value.title()}: {listing.title}",
+            message=(listing.moderation_note or f"Listing status updated to {new_status.value}.")[:240],
+            link_path="/resources",
+        )
     db.session.commit()
     return listing
 
@@ -627,6 +723,8 @@ def resolve_report(
     if report is None:
         raise APIError("Report not found.", status_code=404, code="NOT_FOUND")
 
+    old_report_status = report.status
+    old_listing_status = report.listing.status if report.listing else None
     new_status = _parse_enum(ReportStatus, status_raw, "status")
     report.status = new_status
     report.reviewed_by_id = admin.id
@@ -643,5 +741,28 @@ def resolve_report(
         entity_id=report.id,
         details={"status": new_status.value, "removed_listing": remove_listing},
     )
+    listing_title = report.listing.title if report.listing else "Resource Listing"
+    if old_report_status != new_status and report.reporter_id != admin.id:
+        create_notifications_for_users(
+            [report.reporter_id],
+            category="RESOURCE_EXCHANGE",
+            title=f"Report {new_status.value.title()}: {listing_title}",
+            message=(report.resolution_note or f"Your report was marked {new_status.value}.")[:240],
+            link_path="/resources",
+        )
+    if (
+        remove_listing
+        and report.listing is not None
+        and old_listing_status != ResourceStatus.REMOVED
+        and report.listing.owner_id != admin.id
+        and report.listing.owner_id != report.reporter_id
+    ):
+        create_notifications_for_users(
+            [report.listing.owner_id],
+            category="RESOURCE_EXCHANGE",
+            title=f"Listing Removed: {listing_title}",
+            message=(report.listing.moderation_note or "Removed by administrator moderation.")[:240],
+            link_path="/resources",
+        )
     db.session.commit()
     return report

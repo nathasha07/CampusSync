@@ -1,6 +1,12 @@
 import { apiClient } from "./apiClient";
 import type { ApiResponse } from "../types/api";
-import type { BulletinItem, NotificationItem } from "../types/bulletin";
+import type { BulletinItem } from "../types/bulletin";
+import type { NotificationsResponse } from "../types/notification";
+import {
+  listNotifications as fetchNotifications,
+  markAllNotificationsRead,
+  markNotificationRead,
+} from "./notificationService";
 
 export async function listBulletins(params: {
   content_type?: string;
@@ -75,20 +81,8 @@ export async function openAuthenticatedAttachment(apiPath: string, filename = "a
   window.URL.revokeObjectURL(url);
 }
 
-export async function listNotifications(unreadOnly = false): Promise<{
-  notifications: NotificationItem[];
-  unread_count: number;
-}> {
-  const response = await apiClient.get<
-    ApiResponse<{ notifications: NotificationItem[]; unread_count: number }>
-  >(`/notifications/?unread_only=${unreadOnly}`);
-  return response.data.data;
+export async function listNotifications(unreadOnly = false): Promise<NotificationsResponse> {
+  return fetchNotifications({ unread_only: unreadOnly });
 }
 
-export async function markNotificationRead(id: number): Promise<void> {
-  await apiClient.post(`/notifications/${id}/read`);
-}
-
-export async function markAllNotificationsRead(): Promise<void> {
-  await apiClient.post("/notifications/read-all");
-}
+export { markNotificationRead, markAllNotificationsRead };

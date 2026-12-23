@@ -21,8 +21,15 @@ vi.mock("../context/AuthContext", () => ({
   }),
 }));
 
-vi.mock("../services/bulletinService", () => ({
-  listNotifications: vi.fn().mockResolvedValue({ unread_count: 0, notifications: [] }),
+vi.mock("../services/notificationService", () => ({
+  listNotifications: vi.fn().mockResolvedValue({
+    unread_count: 0,
+    notifications: [],
+    pagination: { page: 1, per_page: 5, total: 0, total_pages: 0 },
+    categories: [],
+  }),
+  markNotificationRead: vi.fn().mockResolvedValue({}),
+  markAllNotificationsRead: vi.fn().mockResolvedValue(0),
 }));
 
 const OVERVIEW_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780">
