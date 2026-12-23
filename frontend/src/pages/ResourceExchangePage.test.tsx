@@ -239,4 +239,101 @@ describe("ResourceExchangePage", () => {
     fireEvent.click(within(gaCard).getByRole("button", { name: "Confirm Receipt" }));
     await waitFor(() => expect(completeSpy).toHaveBeenCalledWith(204));
   });
+
+  it("hides the owner availability toggle for LENT_OUT and REMOVED listings", async () => {
+    vi.spyOn(resourceService, "listResources").mockImplementation(async (params) => {
+      if (params?.owner_id === "me") {
+        return [
+          {
+            id: 301,
+            owner_id: 1,
+            owner_name: "Owner",
+            owner_department: "CSE",
+            title: "Available Book",
+            description: "Ready",
+            category: "BOOKS",
+            condition: "GOOD",
+            preference: "LEND",
+            status: "AVAILABLE",
+            pickup_location: null,
+            image_url: null,
+            moderation_note: null,
+            created_at: null,
+            updated_at: null,
+          },
+          {
+            id: 302,
+            owner_id: 1,
+            owner_name: "Owner",
+            owner_department: "CSE",
+            title: "Unavailable Book",
+            description: "Paused",
+            category: "BOOKS",
+            condition: "GOOD",
+            preference: "LEND",
+            status: "UNAVAILABLE",
+            pickup_location: null,
+            image_url: null,
+            moderation_note: null,
+            created_at: null,
+            updated_at: null,
+          },
+          {
+            id: 303,
+            owner_id: 1,
+            owner_name: "Owner",
+            owner_department: "CSE",
+            title: "Lent Out Kit",
+            description: "Borrowed",
+            category: "ELECTRONICS",
+            condition: "GOOD",
+            preference: "LEND",
+            status: "LENT_OUT",
+            pickup_location: null,
+            image_url: null,
+            moderation_note: null,
+            created_at: null,
+            updated_at: null,
+          },
+          {
+            id: 304,
+            owner_id: 1,
+            owner_name: "Owner",
+            owner_department: "CSE",
+            title: "Removed Item",
+            description: "Moderated",
+            category: "OTHER",
+            condition: "FAIR",
+            preference: "GIVE_AWAY",
+            status: "REMOVED",
+            pickup_location: null,
+            image_url: null,
+            moderation_note: null,
+            created_at: null,
+            updated_at: null,
+          },
+        ];
+      }
+      return [];
+    });
+
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "My Listings" }));
+
+    await waitFor(() => {
+      expect(screen.getByText("Available Book")).toBeInTheDocument();
+    });
+
+    const availCard = screen.getByText("Available Book").closest("div.rounded-xl") as HTMLElement;
+    expect(within(availCard).getByRole("button", { name: "Mark Unavailable" })).toBeInTheDocument();
+
+    const unavailCard = screen.getByText("Unavailable Book").closest("div.rounded-xl") as HTMLElement;
+    expect(within(unavailCard).getByRole("button", { name: "Mark Available" })).toBeInTheDocument();
+
+    const lentCard = screen.getByText("Lent Out Kit").closest("div.rounded-xl") as HTMLElement;
+    expect(within(lentCard).queryByRole("button", { name: /Mark (Available|Unavailable)/i })).not.toBeInTheDocument();
+
+    const remCard = screen.getByText("Removed Item").closest("div.rounded-xl") as HTMLElement;
+    expect(within(remCard).queryByRole("button", { name: /Mark (Available|Unavailable)/i })).not.toBeInTheDocument();
+  });
 });

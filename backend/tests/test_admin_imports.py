@@ -216,7 +216,12 @@ def test_multi_sheet_excel_import_with_mapping_and_one_time_report(app, client, 
         headers=_auth(admin_token),
     )
     assert dl_once.status_code == 200
-    assert "no-store" in dl_once.headers.get("Cache-Control", "")
+    assert dl_once.headers.get("X-Content-Type-Options") == "nosniff"
+    assert (
+        dl_once.headers.get("Cache-Control")
+        == "no-store, no-cache, must-revalidate, max-age=0"
+    )
+    assert dl_once.headers.get("Pragma") == "no-cache"
     wb_creds = openpyxl.load_workbook(BytesIO(dl_once.data))
     rows = list(wb_creds.active.iter_rows(values_only=True))
     assert len(rows) == 5  # header + 4 students
@@ -291,6 +296,8 @@ def test_multi_sheet_excel_import_with_mapping_and_one_time_report(app, client, 
         headers=_auth(admin_token),
     )
     assert err_dl.status_code == 200
+    assert err_dl.headers.get("X-Content-Type-Options") == "nosniff"
+    assert err_dl.headers.get("Cache-Control") == "no-store"
     wb_errs = openpyxl.load_workbook(BytesIO(err_dl.data))
     assert len(list(wb_errs.active.iter_rows(values_only=True))) == 3
 
@@ -383,6 +390,8 @@ def test_duplicate_detection_in_file_and_admin_user_management(client, seed_user
         headers=_auth(admin_token),
     )
     assert tpl_resp.status_code == 200
+    assert tpl_resp.headers.get("X-Content-Type-Options") == "nosniff"
+    assert tpl_resp.headers.get("Cache-Control") == "no-store"
 
     # Invalid file extension rejected
     bad_file = client.post(
@@ -571,3 +580,161 @@ def test_safe_department_deletion_rules(app, client, seed_users):
         assert db.session.get(Department, temp_id) is None
         assert db.session.get(Department, cse_id) is not None
         assert AuditLog.query.filter_by(action="DEPARTMENT_DELETED", entity_id=str(temp_id)).first() is not None
+
+
+def test_admin_users_strict_integer_and_payload_validation(app, client, seed_users):
+    from app.extensions import db
+
+    admin_token = _login(client, seed_users["admin_email"], "Campus@1234")
+    dept_id = seed_users["department_id"]
+
+    # 1. Invalid Unicode department_id filter on GET must not return 500
+    unicode_resp = client.get(
+        "/api/v1/admin/users/?department_id=²", headers=_auth(admin_token)
+    )
+    assert unicode_resp.status_code == 200
+    assert isinstance(unicode_resp.get_json()["data"]["users"], list)
+
+    # 2. Non-object JSON payloads on POST return 422
+    for bad_body in ([], ["x"], "not-an-object", 42, True):
+        resp = client.post(
+            "/api/v1/admin/users/",
+            headers=_auth(admin_token),
+            json=bad_body,
+        )
+        assert resp.status_code == 422, f"POST body={bad_body!r} -> {resp.status_code}"
+        assert resp.get_json()["error"]["code"] == "VALIDATION_ERROR"
+
+    # 3. Malformed integer inputs rejected with 422 on STUDENT create (never 500, never bool/float coercion)
+    bad_ints = ("abc", "4.5", "²", "-1", "0", 0, -2, 1.5, True, False, [1], {"id": 1})
+    for field in ("department_id", "admission_year", "semester", "academic_year"):
+        for bad_val in bad_ints:
+            payload = {
+                "email": f"bad_{field}_{str(type(bad_val).__name__)}_{id(bad_val)}@campus.edu",
+                "full_name": "Bad Input Student",
+                "role": "STUDENT",
+                "student_id": f"BAD-{field[:3]}-{abs(hash((field, repr(bad_val)))) % 100000}",
+                "department_id": dept_id,
+                "admission_year": 2025,
+                "semester": 4,
+                "academic_year": 2,
+                field: bad_val,
+            }
+            resp = client.post(
+                "/api/v1/admin/users/",
+                headers=_auth(admin_token),
+                json=payload,
+            )
+            assert resp.status_code == 422, f"POST {field}={bad_val!r} -> {resp.status_code}"
+            assert resp.get_json()["error"]["code"] == "VALIDATION_ERROR"
+
+    # 4. Malformed department_id rejected with 422 on FACULTY create
+    for bad_val in ("abc", "²", 1.2, True, False, [1], {}, 0):
+        resp = client.post(
+            "/api/v1/admin/users/",
+            headers=_auth(admin_token),
+            json={
+                "email": "badfac@campus.edu",
+                "full_name": "Bad Fac",
+                "role": "FACULTY",
+                "faculty_id": "BFAC-1",
+                "department_id": bad_val,
+            },
+        )
+        assert resp.status_code == 422, f"FACULTY department_id={bad_val!r} -> {resp.status_code}"
+        assert resp.get_json()["error"]["code"] == "VALIDATION_ERROR"
+
+    # 5. Valid ASCII numeric strings & blank/None optional fields succeed on create
+    ok_stu = client.post(
+        "/api/v1/admin/users/",
+        headers=_auth(admin_token),
+        json={
+            "email": "valid.int.stu@campus.edu",
+            "full_name": "Valid Int Student",
+            "role": "STUDENT",
+            "student_id": "VIS-2026-01",
+            "department_id": f" {dept_id} ",
+            "admission_year": "2026",
+            "semester": "",
+            "academic_year": None,
+        },
+    )
+    assert ok_stu.status_code == 201
+    created = ok_stu.get_json()["data"]["user"]
+    stu_uid = created["id"]
+    assert created["department"]["id"] == dept_id
+    assert created["semester"] is None
+    assert created["academic_year"] is None
+
+    # 6. Valid ASCII numeric strings update student cleanly; omitting keeps existing values
+    upd_ok = client.patch(
+        f"/api/v1/admin/users/{stu_uid}",
+        headers=_auth(admin_token),
+        json={"semester": " 5 ", "academic_year": "3"},
+    )
+    assert upd_ok.status_code == 200
+    assert upd_ok.get_json()["data"]["user"]["semester"] == 5
+    assert upd_ok.get_json()["data"]["user"]["academic_year"] == 3
+
+    keep_ok = client.patch(
+        f"/api/v1/admin/users/{stu_uid}",
+        headers=_auth(admin_token),
+        json={"full_name": "Renamed Student"},
+    )
+    assert keep_ok.status_code == 200
+    assert keep_ok.get_json()["data"]["user"]["semester"] == 5
+    assert keep_ok.get_json()["data"]["user"]["academic_year"] == 3
+
+    # 7. Non-object JSON bodies on PATCH return 422
+    for bad_body in ([], ["x"], "str", 99, False):
+        resp = client.patch(
+            f"/api/v1/admin/users/{stu_uid}",
+            headers=_auth(admin_token),
+            json=bad_body,
+        )
+        assert resp.status_code == 422
+        assert resp.get_json()["error"]["code"] == "VALIDATION_ERROR"
+
+    # 8. Failed PATCH does NOT partially modify existing user record
+    for field in ("department_id", "semester", "academic_year"):
+        for bad_val in ("abc", "²", 2.5, True, False, [1], {}, 0):
+            resp = client.patch(
+                f"/api/v1/admin/users/{stu_uid}",
+                headers=_auth(admin_token),
+                json={"full_name": "Should Not Persist", field: bad_val},
+            )
+            assert resp.status_code == 422, f"PATCH {field}={bad_val!r} -> {resp.status_code}"
+            assert resp.get_json()["error"]["code"] == "VALIDATION_ERROR"
+
+    with app.app_context():
+        persisted = db.session.get(User, stu_uid)
+        assert persisted.profile.full_name == "Renamed Student"
+        assert persisted.student_profile.semester == 5
+        assert persisted.student_profile.academic_year == 3
+        assert persisted.student_profile.department_id == dept_id
+
+    # 9. Valid explicit None clears optional semester/academic_year
+    clear_ok = client.patch(
+        f"/api/v1/admin/users/{stu_uid}",
+        headers=_auth(admin_token),
+        json={"semester": None, "academic_year": ""},
+    )
+    assert clear_ok.status_code == 200
+    assert clear_ok.get_json()["data"]["user"]["semester"] is None
+    assert clear_ok.get_json()["data"]["user"]["academic_year"] is None
+
+    # 10. Faculty PATCH rejects invalid department_id with 422 without partial update
+    with app.app_context():
+        fac_user = User.query.filter_by(email=seed_users["lecturer_email"]).first()
+        fac_uid = fac_user.id
+        orig_fac_name = fac_user.profile.full_name
+    for bad_val in ("abc", "²", 1.5, True, False, [1], {}):
+        resp = client.patch(
+            f"/api/v1/admin/users/{fac_uid}",
+            headers=_auth(admin_token),
+            json={"full_name": "Fac Should Not Change", "department_id": bad_val},
+        )
+        assert resp.status_code == 422
+        assert resp.get_json()["error"]["code"] == "VALIDATION_ERROR"
+    with app.app_context():
+        assert db.session.get(User, fac_uid).profile.full_name == orig_fac_name

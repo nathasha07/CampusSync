@@ -185,6 +185,63 @@ def _ensure_single_active_hod(
         )
 
 
+def _parse_strict_int(
+    raw,
+    field_name: str,
+    *,
+    min_value: int | None = None,
+) -> int:
+    """Parse a genuine int or trimmed ASCII integer string, rejecting bools/floats/containers."""
+    if isinstance(raw, bool):
+        raise APIError(
+            f"{field_name} must be a valid integer.",
+            status_code=422,
+            code="VALIDATION_ERROR",
+        )
+    if isinstance(raw, int):
+        value = raw
+    elif isinstance(raw, str):
+        cleaned = raw.strip()
+        if not cleaned:
+            raise APIError(
+                f"{field_name} must be a valid integer.",
+                status_code=422,
+                code="VALIDATION_ERROR",
+            )
+        unsigned = cleaned[1:] if cleaned.startswith("-") else cleaned
+        if not unsigned or not unsigned.isascii() or not unsigned.isdigit():
+            raise APIError(
+                f"{field_name} must be a valid integer.",
+                status_code=422,
+                code="VALIDATION_ERROR",
+            )
+        value = int(cleaned)
+    else:
+        raise APIError(
+            f"{field_name} must be a valid integer.",
+            status_code=422,
+            code="VALIDATION_ERROR",
+        )
+    if min_value is not None and value < min_value:
+        raise APIError(
+            f"{field_name} must be at least {min_value}.",
+            status_code=422,
+            code="VALIDATION_ERROR",
+        )
+    return value
+
+
+def _parse_optional_strict_int(
+    raw,
+    field_name: str,
+    *,
+    min_value: int | None = None,
+) -> int | None:
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        return None
+    return _parse_strict_int(raw, field_name, min_value=min_value)
+
+
 def create_single_user(payload: dict, actor_user_id: int) -> tuple[User, str]:
     """Create a single user account with a secrets-generated temporary password."""
     email = (payload.get("email") or "").strip().lower()
@@ -235,13 +292,23 @@ def create_single_user(payload: dict, actor_user_id: int) -> tuple[User, str]:
         semester = payload.get("semester")
         academic_year = payload.get("academic_year")
         gender = (payload.get("gender") or "").strip() or None
-        if not student_id or not dept_id or not admission_year:
+        if (
+            not student_id
+            or dept_id is None
+            or (isinstance(dept_id, str) and not dept_id.strip())
+            or admission_year is None
+            or (isinstance(admission_year, str) and not admission_year.strip())
+        ):
             raise APIError(
                 "Students require student_id, department_id, and admission_year.",
                 status_code=422,
                 code="VALIDATION_ERROR",
             )
-        dept = db.session.get(Department, int(dept_id))
+        parsed_dept_id = _parse_strict_int(dept_id, "department_id", min_value=1)
+        parsed_admission_year = _parse_strict_int(admission_year, "admission_year", min_value=1)
+        parsed_semester = _parse_optional_strict_int(semester, "semester", min_value=1)
+        parsed_academic_year = _parse_optional_strict_int(academic_year, "academic_year", min_value=1)
+        dept = db.session.get(Department, parsed_dept_id)
         if dept is None:
             raise APIError("Selected department does not exist.", status_code=422, code="VALIDATION_ERROR")
         if StudentProfile.query.filter(func.lower(StudentProfile.student_id) == student_id.lower()).first():
@@ -255,9 +322,9 @@ def create_single_user(payload: dict, actor_user_id: int) -> tuple[User, str]:
                 user_id=user.id,
                 student_id=student_id,
                 department_id=dept.id,
-                semester=int(semester) if semester is not None else None,
-                academic_year=int(academic_year) if academic_year is not None else None,
-                admission_year=int(admission_year),
+                semester=parsed_semester,
+                academic_year=parsed_academic_year,
+                admission_year=parsed_admission_year,
                 gender=gender,
             )
         )
@@ -267,7 +334,11 @@ def create_single_user(payload: dict, actor_user_id: int) -> tuple[User, str]:
         faculty_id = (payload.get("faculty_id") or "").strip()
         dept_id = payload.get("department_id")
         designation_raw = (payload.get("designation") or "LECTURER").strip().upper()
-        if not faculty_id or not dept_id:
+        if (
+            not faculty_id
+            or dept_id is None
+            or (isinstance(dept_id, str) and not dept_id.strip())
+        ):
             raise APIError(
                 "Faculty require faculty_id and department_id.",
                 status_code=422,
@@ -281,7 +352,8 @@ def create_single_user(payload: dict, actor_user_id: int) -> tuple[User, str]:
                 status_code=422,
                 code="VALIDATION_ERROR",
             ) from exc
-        dept = db.session.get(Department, int(dept_id))
+        parsed_dept_id = _parse_strict_int(dept_id, "department_id", min_value=1)
+        dept = db.session.get(Department, parsed_dept_id)
         if dept is None:
             raise APIError("Selected department does not exist.", status_code=422, code="VALIDATION_ERROR")
         if FacultyProfile.query.filter(func.lower(FacultyProfile.faculty_id) == faculty_id.lower()).first():
@@ -331,6 +403,8 @@ def update_user_account(user_id: int, payload: dict, actor_user_id: int) -> User
     if user is None:
         raise APIError("User not found.", status_code=404, code="NOT_FOUND")
 
+    # Validate all inputs into local variables before mutating any ORM attributes.
+    new_active = user.is_active
     if "is_active" in payload:
         new_active = bool(payload["is_active"])
         if user.id == actor_user_id and not new_active:
@@ -339,10 +413,8 @@ def update_user_account(user_id: int, payload: dict, actor_user_id: int) -> User
                 status_code=400,
                 code="SELF_DEACTIVATION_BLOCKED",
             )
-        if not new_active and user.is_active:
-            user.token_version += 1
-        user.is_active = new_active
 
+    new_role = user.role
     if "role" in payload:
         try:
             new_role = SystemRole((payload["role"] or "").strip().upper())
@@ -354,19 +426,18 @@ def update_user_account(user_id: int, payload: dict, actor_user_id: int) -> User
                 status_code=400,
                 code="SELF_DEMOTION_BLOCKED",
             )
-        if new_role != user.role:
-            user.role = new_role
-            user.token_version += 1
 
-    if user.profile:
-        if "full_name" in payload and (payload["full_name"] or "").strip():
-            user.profile.full_name = payload["full_name"].strip()
-        if "phone" in payload:
-            user.profile.phone = (payload["phone"] or "").strip() or None
+    new_full_name = None
+    if user.profile and "full_name" in payload and (payload["full_name"] or "").strip():
+        new_full_name = payload["full_name"].strip()
+    update_phone = bool(user.profile and "phone" in payload)
+    new_phone = (payload["phone"] or "").strip() or None if update_phone else None
 
+    target_designation = None
+    target_faculty_dept_id = None
     if user.faculty_profile:
         target_designation = user.faculty_profile.designation
-        target_dept_id = user.faculty_profile.department_id
+        target_faculty_dept_id = user.faculty_profile.department_id
         if "designation" in payload:
             try:
                 target_designation = FacultyDesignation(
@@ -378,34 +449,82 @@ def update_user_account(user_id: int, payload: dict, actor_user_id: int) -> User
                     status_code=422,
                     code="VALIDATION_ERROR",
                 ) from exc
-        if "department_id" in payload and payload["department_id"]:
-            dept = db.session.get(Department, int(payload["department_id"]))
+        if (
+            "department_id" in payload
+            and payload["department_id"] is not None
+            and not (
+                isinstance(payload["department_id"], str)
+                and not payload["department_id"].strip()
+            )
+        ):
+            parsed_dept_id = _parse_strict_int(payload["department_id"], "department_id", min_value=1)
+            dept = db.session.get(Department, parsed_dept_id)
             if dept is None:
                 raise APIError("Department not found.", status_code=422, code="VALIDATION_ERROR")
-            target_dept_id = dept.id
+            target_faculty_dept_id = dept.id
         if (
-            user.is_active
-            and user.role == SystemRole.FACULTY
+            new_active
+            and new_role == SystemRole.FACULTY
             and target_designation == FacultyDesignation.HOD
         ):
-            _ensure_single_active_hod(target_dept_id, exclude_user_id=user.id)
-        user.faculty_profile.designation = target_designation
-        user.faculty_profile.department_id = target_dept_id
+            _ensure_single_active_hod(target_faculty_dept_id, exclude_user_id=user.id)
 
+    update_semester = False
+    new_semester = None
+    update_academic_year = False
+    new_academic_year = None
+    target_student_dept_id = None
     if user.student_profile:
         if "semester" in payload:
-            user.student_profile.semester = (
-                int(payload["semester"]) if payload["semester"] is not None else None
+            update_semester = True
+            new_semester = _parse_optional_strict_int(
+                payload["semester"], "semester", min_value=1
             )
         if "academic_year" in payload:
-            user.student_profile.academic_year = (
-                int(payload["academic_year"]) if payload["academic_year"] is not None else None
+            update_academic_year = True
+            new_academic_year = _parse_optional_strict_int(
+                payload["academic_year"], "academic_year", min_value=1
             )
-        if "department_id" in payload and payload["department_id"]:
-            dept = db.session.get(Department, int(payload["department_id"]))
+        if (
+            "department_id" in payload
+            and payload["department_id"] is not None
+            and not (
+                isinstance(payload["department_id"], str)
+                and not payload["department_id"].strip()
+            )
+        ):
+            parsed_dept_id = _parse_strict_int(payload["department_id"], "department_id", min_value=1)
+            dept = db.session.get(Department, parsed_dept_id)
             if dept is None:
                 raise APIError("Department not found.", status_code=422, code="VALIDATION_ERROR")
-            user.student_profile.department_id = dept.id
+            target_student_dept_id = dept.id
+
+    # Apply validated changes atomically before commit.
+    if not new_active and user.is_active:
+        user.token_version += 1
+    user.is_active = new_active
+
+    if new_role != user.role:
+        user.role = new_role
+        user.token_version += 1
+
+    if user.profile:
+        if new_full_name is not None:
+            user.profile.full_name = new_full_name
+        if update_phone:
+            user.profile.phone = new_phone
+
+    if user.faculty_profile:
+        user.faculty_profile.designation = target_designation
+        user.faculty_profile.department_id = target_faculty_dept_id
+
+    if user.student_profile:
+        if update_semester:
+            user.student_profile.semester = new_semester
+        if update_academic_year:
+            user.student_profile.academic_year = new_academic_year
+        if target_student_dept_id is not None:
+            user.student_profile.department_id = target_student_dept_id
 
     record_audit_log(
         action="USER_UPDATED",

@@ -91,10 +91,10 @@ def test_complaint_lifecycle_privacy_assignment_and_reopen(app, client, seed_use
         ).status_code
         == 200
     )
-    assert (
-        client.get(complaint["attachment_url"], headers=_auth(lecturer_token)).status_code
-        == 200
-    )
+    assigned_dl = client.get(complaint["attachment_url"], headers=_auth(lecturer_token))
+    assert assigned_dl.status_code == 200
+    assert assigned_dl.headers.get("X-Content-Type-Options") == "nosniff"
+    assert assigned_dl.headers.get("Cache-Control") == "no-store"
     assert (
         client.get(f"/api/v1/complaints/{complaint_id}", headers=_auth(hod_token)).status_code
         == 403

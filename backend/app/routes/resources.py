@@ -6,7 +6,7 @@ from flask import Blueprint, current_app, g, jsonify, request, send_from_directo
 
 from app.extensions import db
 from app.middleware.auth import require_auth, require_roles
-from app.models.resource import ResourceListing, ResourceReport, ResourceRequest
+from app.models.resource import ResourceListing, ResourceReport, ResourceRequest, ResourceStatus
 from app.models.user import SystemRole
 from app.services.reputation_service import serialize_reputation_outcome
 from app.services.resource_service import (
@@ -108,13 +108,25 @@ def remove_listing(listing_id: int):
 @resources_bp.get("/images/<path:filename>")
 @require_auth()
 def serve_resource_image(filename: str):
-    """Serve uploaded resource images only to authenticated campus users."""
+    """Serve uploaded resource images to authorized authenticated campus users."""
     safe_name = os.path.basename(filename)
+    listing = ResourceListing.query.filter_by(image_filename=safe_name).first()
+    if listing is None:
+        raise APIError("Image not found.", status_code=404, code="NOT_FOUND")
+    if (
+        listing.status == ResourceStatus.REMOVED
+        and listing.owner_id != g.current_user.id
+        and g.current_user.role != SystemRole.ADMINISTRATOR
+    ):
+        raise APIError("Image not found.", status_code=404, code="NOT_FOUND")
+
     image_dir = os.path.join(current_app.config["UPLOAD_FOLDER"], "resources")
     full_path = os.path.join(image_dir, safe_name)
     if not os.path.isfile(full_path):
         raise APIError("Image not found.", status_code=404, code="NOT_FOUND")
-    return send_from_directory(image_dir, safe_name)
+    response = send_from_directory(image_dir, safe_name)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @resources_bp.post("/<int:listing_id>/requests")

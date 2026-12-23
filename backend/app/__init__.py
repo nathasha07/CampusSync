@@ -5,7 +5,7 @@ import os
 from dotenv import load_dotenv
 from flask import Flask
 
-from app.config import CONFIG_MAP
+from app.config import CONFIG_MAP, validate_production_secrets
 from app.extensions import cors, db, limiter, migrate
 from app.routes import register_blueprints
 from app.utils.errors import register_error_handlers
@@ -23,8 +23,13 @@ def create_app(
 
     app = Flask(__name__)
     app.config.from_object(config_cls)
+    if env_name == "production":
+        app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+        app.config["JWT_SECRET_KEY"] = os.getenv("JWT_SECRET_KEY")
     if config_overrides:
         app.config.update(config_overrides)
+    if env_name == "production":
+        validate_production_secrets(app.config)
 
     db.init_app(app)
     migrate.init_app(app, db)
@@ -39,6 +44,11 @@ def create_app(
 
     register_blueprints(app)
     register_error_handlers(app)
+
+    @app.after_request
+    def _set_default_security_headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        return response
 
     from app.cli import register_cli_commands
 

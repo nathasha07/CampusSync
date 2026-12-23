@@ -7,6 +7,7 @@ from werkzeug.datastructures import FileStorage
 
 from app.extensions import db
 from app.models.base import utcnow
+from app.models.reputation import ContributionEvent
 from app.models.resource import (
     ExchangePreference,
     ReportStatus,
@@ -133,8 +134,8 @@ def create_listing(
 def update_listing(
     listing_id: int, actor: User, data: dict, image_file: FileStorage | None = None
 ) -> ResourceListing:
-    """Update a listing (owner only; cannot override admin-removed status)."""
-    listing = db.session.get(ResourceListing, listing_id)
+    """Update a listing (owner only; enforces lifecycle, preference, and lock safety)."""
+    listing = ResourceListing.query.filter_by(id=listing_id).with_for_update().first()
     if listing is None:
         raise APIError("Resource listing not found.", status_code=404, code="NOT_FOUND")
 
@@ -169,7 +170,18 @@ def update_listing(
     if "condition" in data and data["condition"]:
         listing.condition = _parse_enum(ResourceCondition, data["condition"], "condition")
     if "preference" in data and data["preference"]:
-        listing.preference = _parse_enum(ExchangePreference, data["preference"], "preference")
+        new_preference = _parse_enum(ExchangePreference, data["preference"], "preference")
+        if new_preference != listing.preference:
+            has_any_request = (
+                ResourceRequest.query.filter_by(listing_id=listing.id).first() is not None
+            )
+            if has_any_request:
+                raise APIError(
+                    "Cannot change listing preference after a request has been submitted for this listing.",
+                    status_code=409,
+                    code="PREFERENCE_LOCKED",
+                )
+            listing.preference = new_preference
     if "pickup_location" in data:
         listing.pickup_location = (data.get("pickup_location") or "").strip()[:150] or None
 
@@ -177,20 +189,66 @@ def update_listing(
         new_status = _parse_enum(ResourceStatus, data["status"], "status")
         if new_status == ResourceStatus.REMOVED:
             raise APIError("Use delete or admin moderation to remove listings.", status_code=403, code="FORBIDDEN")
-        listing.status = new_status
+        if new_status != listing.status:
+            if new_status == ResourceStatus.LENT_OUT:
+                raise APIError(
+                    "LENT_OUT status is managed automatically by the request approval and return workflow.",
+                    status_code=400,
+                    code="INVALID_STATE",
+                )
+            has_approved_request = (
+                ResourceRequest.query.filter_by(
+                    listing_id=listing.id, status=ResourceRequestStatus.APPROVED
+                ).first()
+                is not None
+            )
+            if has_approved_request:
+                raise APIError(
+                    "Cannot change listing status while an approved request is active.",
+                    status_code=409,
+                    code="LISTING_IN_USE",
+                )
+            if (
+                new_status == ResourceStatus.AVAILABLE
+                and listing.preference in (ExchangePreference.EXCHANGE, ExchangePreference.GIVE_AWAY)
+            ):
+                has_completed_transfer = (
+                    ResourceRequest.query.filter_by(
+                        listing_id=listing.id, status=ResourceRequestStatus.COMPLETED
+                    ).first()
+                    is not None
+                )
+                if has_completed_transfer:
+                    raise APIError(
+                        "Completed EXCHANGE or GIVE_AWAY listings cannot be re-listed as AVAILABLE.",
+                        status_code=409,
+                        code="LISTING_COMPLETED",
+                    )
+            listing.status = new_status
 
+    old_img = None
+    new_img = None
     if image_file and image_file.filename:
         old_img = listing.image_filename
-        listing.image_filename = save_uploaded_image(image_file, "resources")
-        delete_uploaded_file("resources", old_img)
+        new_img = save_uploaded_image(image_file, "resources")
+        listing.image_filename = new_img
 
-    db.session.commit()
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        if new_img:
+            delete_uploaded_file("resources", new_img)
+        raise
+
+    if old_img:
+        delete_uploaded_file("resources", old_img)
     return listing
 
 
 def delete_listing(listing_id: int, actor: User) -> None:
-    """Delete a resource listing (owner or administrator)."""
-    listing = db.session.get(ResourceListing, listing_id)
+    """Delete a resource listing (owner or administrator) only if no history exists."""
+    listing = ResourceListing.query.filter_by(id=listing_id).with_for_update().first()
     if listing is None:
         raise APIError("Resource listing not found.", status_code=404, code="NOT_FOUND")
 
@@ -199,6 +257,50 @@ def delete_listing(listing_id: int, actor: User) -> None:
             "You do not have permission to delete this listing.",
             status_code=403,
             code="FORBIDDEN",
+        )
+
+    request_ids = [
+        rid
+        for (rid,) in db.session.query(ResourceRequest.id)
+        .filter(ResourceRequest.listing_id == listing.id)
+        .all()
+    ]
+    requests_count = len(request_ids)
+    reports_count = ResourceReport.query.filter(
+        ResourceReport.listing_id == listing.id
+    ).count()
+    contribution_count = (
+        ContributionEvent.query.filter(
+            ContributionEvent.source_entity_type == "resource_request",
+            ContributionEvent.source_entity_id.in_(request_ids),
+        ).count()
+        if request_ids
+        else 0
+    )
+
+    blockers: list[str] = []
+    details: dict[str, int] = {}
+    if requests_count:
+        blockers.append(f"{requests_count} resource request(s)")
+        details["requests"] = requests_count
+    if listing.status == ResourceStatus.LENT_OUT:
+        blockers.append("an active loan (LENT_OUT)")
+        details["active_loan"] = 1
+    if reports_count:
+        blockers.append(f"{reports_count} moderation report(s)")
+        details["reports"] = reports_count
+    if contribution_count:
+        blockers.append(f"{contribution_count} historical contribution event(s)")
+        details["contribution_events"] = contribution_count
+
+    if blockers:
+        raise APIError(
+            "Cannot permanently delete this listing because it has: "
+            + ", ".join(blockers)
+            + ". Use soft-removal (status REMOVED via moderation) instead.",
+            status_code=409,
+            code="LISTING_IN_USE",
+            details=details,
         )
 
     old_img = listing.image_filename
@@ -220,7 +322,7 @@ def create_resource_request(
     proposed_return_date_raw: str | None = None,
 ) -> ResourceRequest:
     """Submit a borrow/exchange request for an available listing."""
-    listing = db.session.get(ResourceListing, listing_id)
+    listing = ResourceListing.query.filter_by(id=listing_id).with_for_update().first()
     if listing is None or listing.status == ResourceStatus.REMOVED:
         raise APIError("Resource listing not found.", status_code=404, code="NOT_FOUND")
 
@@ -291,11 +393,16 @@ def decide_resource_request(
     request_id: int, owner: User, action: str, response_note: str = ""
 ) -> ResourceRequest:
     """Owner approves or rejects a pending resource request inside a transaction."""
-    req = db.session.get(ResourceRequest, request_id)
+    # Match mark_request_returned / confirm_request_completion lock order: req -> listing.
+    req = ResourceRequest.query.filter_by(id=request_id).with_for_update().first()
     if req is None:
         raise APIError("Resource request not found.", status_code=404, code="NOT_FOUND")
 
-    listing = req.listing
+    listing = (
+        ResourceListing.query.filter_by(id=req.listing_id).with_for_update().first()
+    )
+    if listing is None:
+        raise APIError("Resource listing not found.", status_code=404, code="NOT_FOUND")
     if listing.owner_id != owner.id:
         raise APIError(
             "Only the resource owner can approve or reject requests.",
@@ -638,7 +745,7 @@ def cancel_resource_request(request_id: int, requester: User) -> ResourceRequest
 
 def report_listing(listing_id: int, reporter: User, reason: str) -> ResourceReport:
     """Flag an inappropriate listing for administrator review."""
-    listing = db.session.get(ResourceListing, listing_id)
+    listing = ResourceListing.query.filter_by(id=listing_id).with_for_update().first()
     if listing is None or listing.status == ResourceStatus.REMOVED:
         raise APIError("Resource listing not found.", status_code=404, code="NOT_FOUND")
 

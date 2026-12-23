@@ -6,7 +6,7 @@ from flask import Blueprint, current_app, g, jsonify, request, send_from_directo
 
 from app.extensions import db
 from app.middleware.auth import require_auth, require_roles
-from app.models.lost_found import LostFoundClaim, LostFoundItem
+from app.models.lost_found import LostFoundClaim, LostFoundItem, LostFoundItemStatus
 from app.models.user import SystemRole
 from app.services.lost_found_service import (
     admin_resolve_dispute,
@@ -78,12 +78,24 @@ def remove_item(item_id: int):
 @lost_found_bp.get("/images/<path:filename>")
 @require_auth()
 def serve_item_image(filename: str):
-    """Serve uploaded lost/found images to authenticated users only."""
+    """Serve uploaded lost/found images to authorized authenticated users."""
     safe_name = os.path.basename(filename)
+    item = LostFoundItem.query.filter_by(image_filename=safe_name).first()
+    if item is None:
+        raise APIError("Image not found.", status_code=404, code="NOT_FOUND")
+    if (
+        item.status == LostFoundItemStatus.REMOVED
+        and item.reporter_id != g.current_user.id
+        and g.current_user.role != SystemRole.ADMINISTRATOR
+    ):
+        raise APIError("Image not found.", status_code=404, code="NOT_FOUND")
+
     image_dir = os.path.join(current_app.config["UPLOAD_FOLDER"], "lost_found")
     if not os.path.isfile(os.path.join(image_dir, safe_name)):
         raise APIError("Image not found.", status_code=404, code="NOT_FOUND")
-    return send_from_directory(image_dir, safe_name)
+    response = send_from_directory(image_dir, safe_name)
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @lost_found_bp.post("/<int:item_id>/claims")

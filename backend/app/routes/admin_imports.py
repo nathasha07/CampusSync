@@ -46,12 +46,14 @@ def download_template(import_type: str):
     """Download a starter .xlsx template for STUDENT, FACULTY, or DEPARTMENT."""
     stream = build_template_workbook(import_type)
     filename = f"campussync_{import_type.lower()}_template.xlsx"
-    return send_file(
+    response = send_file(
         stream,
         as_attachment=True,
         download_name=filename,
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @admin_imports_bp.post("/inspect")
@@ -125,12 +127,14 @@ def download_batch_errors(batch_id: int):
     if batch is None:
         raise APIError("Import batch not found.", status_code=404, code="NOT_FOUND")
     stream = build_error_report_workbook(batch)
-    return send_file(
+    response = send_file(
         stream,
         as_attachment=True,
         download_name=f"campussync_import_errors_batch_{batch.id}.xlsx",
         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     )
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @admin_imports_bp.get("/credential-reports/<string:report_token>")

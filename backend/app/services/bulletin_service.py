@@ -101,6 +101,24 @@ def _user_department_id(user: User) -> int | None:
     return None
 
 
+def _parse_notice_priority(raw) -> NoticePriority:
+    """Validate and parse a notice priority string (NORMAL, IMPORTANT, or URGENT)."""
+    if not isinstance(raw, str):
+        raise APIError(
+            "priority must be NORMAL, IMPORTANT, or URGENT.",
+            status_code=422,
+            code="VALIDATION_ERROR",
+        )
+    try:
+        return NoticePriority(raw.strip().upper())
+    except ValueError as exc:
+        raise APIError(
+            "priority must be NORMAL, IMPORTANT, or URGENT.",
+            status_code=422,
+            code="VALIDATION_ERROR",
+        ) from exc
+
+
 def _can_user_view_bulletin(bulletin: Bulletin, user: User) -> bool:
     if user.role == SystemRole.ADMINISTRATOR or bulletin.author_id == user.id:
         return True
@@ -117,7 +135,7 @@ def _can_user_view_bulletin(bulletin: Bulletin, user: User) -> bool:
         return user.role == SystemRole.FACULTY
     if aud == "DEPARTMENT":
         return _user_department_id(user) == bulletin.department_id
-    return True
+    return False
 
 
 def list_active_bulletins(
@@ -299,14 +317,11 @@ def create_bulletin(
     poster_filename = None
 
     if content_type == BulletinType.NOTICE:
-        try:
-            notice_priority = NoticePriority((data.get("priority") or "NORMAL").strip().upper())
-        except ValueError as exc:
-            raise APIError(
-                "priority must be NORMAL, IMPORTANT, or URGENT.",
-                status_code=422,
-                code="VALIDATION_ERROR",
-            ) from exc
+        raw_priority = data.get("priority")
+        if raw_priority is None or (isinstance(raw_priority, str) and not raw_priority.strip()):
+            notice_priority = NoticePriority.NORMAL
+        else:
+            notice_priority = _parse_notice_priority(raw_priority)
 
         notice_pinned = str(data.get("is_pinned", "false")).lower() == "true"
         if notice_pinned and author.role != SystemRole.ADMINISTRATOR:
@@ -449,14 +464,18 @@ def update_bulletin(bulletin_id: int, actor: User, data: dict) -> Bulletin:
             if not is_admin:
                 raise APIError("Only administrators can pin or unpin notices.", status_code=403, code="FORBIDDEN")
             bulletin.notice_detail.is_pinned = bool(data["is_pinned"])
-        if "priority" in data and data["priority"]:
-            new_priority = NoticePriority(data["priority"].strip().upper())
-            bulletin.notice_detail.priority = new_priority
-            if (
-                old_priority == NoticePriority.NORMAL
-                and new_priority in (NoticePriority.IMPORTANT, NoticePriority.URGENT)
+        if "priority" in data:
+            raw_priority = data.get("priority")
+            if raw_priority is not None and not (
+                isinstance(raw_priority, str) and not raw_priority.strip()
             ):
-                priority_escalated = True
+                new_priority = _parse_notice_priority(raw_priority)
+                bulletin.notice_detail.priority = new_priority
+                if (
+                    old_priority == NoticePriority.NORMAL
+                    and new_priority in (NoticePriority.IMPORTANT, NoticePriority.URGENT)
+                ):
+                    priority_escalated = True
 
     if bulletin.content_type == BulletinType.EVENT and bulletin.event_detail:
         if "registration_url" in data:
@@ -504,10 +523,27 @@ def delete_bulletin(bulletin_id: int, actor: User) -> None:
 
 
 def mark_bulletin_read(bulletin_id: int, user: User) -> None:
-    """Mark a bulletin post as read by the current user."""
+    """Mark an active, published, authorized bulletin post as read by the current user."""
     bulletin = db.session.get(Bulletin, bulletin_id)
     if bulletin is None:
         raise APIError("Bulletin entry not found.", status_code=404, code="NOT_FOUND")
+
+    expires_at = bulletin.expires_at
+    if expires_at is not None and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if (
+        bulletin.status != BulletinStatus.PUBLISHED
+        or expires_at is None
+        or expires_at <= utcnow()
+    ):
+        raise APIError("Bulletin entry not found.", status_code=404, code="NOT_FOUND")
+
+    if not _can_user_view_bulletin(bulletin, user):
+        raise APIError(
+            "You do not have permission to access this bulletin.",
+            status_code=403,
+            code="FORBIDDEN",
+        )
 
     existing = BulletinRead.query.filter_by(bulletin_id=bulletin_id, user_id=user.id).first()
     if existing is None:

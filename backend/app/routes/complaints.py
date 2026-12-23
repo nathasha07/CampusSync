@@ -164,4 +164,6 @@ def serve_complaint_file(filename: str):
     file_dir = os.path.join(current_app.config["UPLOAD_FOLDER"], "complaints")
     if not os.path.isfile(os.path.join(file_dir, safe_name)):
         raise APIError("Attachment not found.", status_code=404, code="NOT_FOUND")
-    return send_from_directory(file_dir, safe_name)
+    response = send_from_directory(file_dir, safe_name)
+    response.headers["Cache-Control"] = "no-store"
+    return response

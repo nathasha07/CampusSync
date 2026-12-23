@@ -18,14 +18,35 @@ def _build_mysql_uri() -> str:
     return f"mysql+pymysql://{user}:{password}@{host}:{port}/{db_name}?charset=utf8mb4"
 
 
+DEV_FALLBACK_SECRET_KEY = "dev-only-campussync-fallback-secret-key-min-32-bytes"
+MIN_PRODUCTION_SECRET_LENGTH = 32
+
+
+def validate_production_secrets(config: dict) -> None:
+    """Ensure production secrets are explicitly configured, strong, and not dev fallbacks."""
+    for key in ("SECRET_KEY", "JWT_SECRET_KEY"):
+        value = config.get(key)
+        if not isinstance(value, str):
+            raise RuntimeError(
+                f"{key} must be explicitly configured as a non-empty string in production."
+            )
+        cleaned = value.strip()
+        if not cleaned or cleaned == DEV_FALLBACK_SECRET_KEY:
+            raise RuntimeError(
+                f"{key} must be explicitly configured and must not use the development fallback in production."
+            )
+        if len(cleaned) < MIN_PRODUCTION_SECRET_LENGTH:
+            raise RuntimeError(
+                f"{key} must be at least {MIN_PRODUCTION_SECRET_LENGTH} characters long in production."
+            )
+
+
 class BaseConfig:
     """Shared defaults across all environments."""
 
     APP_NAME = "CampusSync"
     API_VERSION = "v1"
-    SECRET_KEY = os.getenv(
-        "SECRET_KEY", "dev-only-campussync-fallback-secret-key-min-32-bytes"
-    )
+    SECRET_KEY = os.getenv("SECRET_KEY", DEV_FALLBACK_SECRET_KEY)
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY") or SECRET_KEY
     JWT_ALGORITHM = "HS256"
     JWT_ACCESS_TOKEN_EXPIRES_MINUTES = int(
@@ -82,6 +103,8 @@ class ProductionConfig(BaseConfig):
     """Production configuration requiring explicit environment secrets."""
 
     DEBUG = False
+    SECRET_KEY = None
+    JWT_SECRET_KEY = None
     SQLALCHEMY_DATABASE_URI = _build_mysql_uri()
 
 

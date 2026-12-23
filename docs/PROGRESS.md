@@ -1,7 +1,7 @@
 # CampusSync – Project Progress Tracker
 
 ## Current Phase
-**Phase 16 – Notifications** (Completed — awaiting review and commit checkpoint; Phase 13 AI Campus Assistant postponed next)
+**Phase 17 – Integration and Security Testing** (Completed — awaiting review and commit checkpoint; next: teammate completes Phase 13 – AI Campus Assistant, then Phase 18 – Deployment and Documentation)
 
 ---
 
@@ -56,7 +56,7 @@
   - **Admin Campus Map Management (Step 6C):** Built `AdminCampusMapPage.tsx` (`/admin/campus-map`, Administrator-only), `CampusMapRoomModal.tsx` (SVG element ID dropdown with mapped-room conflict indicators), and `adminCampusMapService.ts` supporting building/floor CRUD, floor-plan SVG upload/replace, room add/edit, and non-destructive **Deactivate / Reactivate only** (no hard-delete UI, no overview SVG replacement UI).
   - **Final Integration & Quality Audit (Step 7):** Read-only audit verified **PASS** across all 10 areas (functionality, APIs, SVG/XSS security, RBAC, DB/SVG parity, 165/165 room mappings, tests, and build) with zero bugs or vulnerabilities.
   - Committed checkpoint: `7a714b8 Complete Phase 12 - Campus Map` (pushed to `origin/phase-10-to-18`).
-- **Phase 13 – AI Campus Assistant** *(Postponed until after Phase 16)*
+- **Phase 13 – AI Campus Assistant** *(Deferred — to be completed by teammate after Phase 17 is committed/pushed, before Phase 18 – Deployment and Documentation)*
 - **Phase 14 – Reputation and Contributions**
   - **Database Foundation (Step 2):** Created `reputation_rules`, `contribution_events`, `badges`, `user_badges`, and `user_badge_history` tables plus verification columns on `academic_resources` (`is_verified`, `verified_by_id`, `verified_at`, `verification_note` `String(500)`) and completion tracking on `resource_requests` (`COMPLETED` status, `owner_confirmed_at`, `requester_confirmed_at`, `completed_at`) via Alembic migration `c4a7e29b1d05` (chained from `f960e3ec2b85`; MySQL now has **39 tables**). Preserved append-only badge history (`user_badge_history.user_badge_id` nullable with `ON DELETE SET NULL`, no `delete-orphan`). Removed `ck_contrib_no_self_pair` for MySQL 8.0 compatibility (Error 3823) and enforced self-pair rejection in the service layer.
   - **Reputation Rules & Contribution Point System (Step 3):** Seeded **7** configurable rules idempotently via `flask --app run.py seed-reputation` (strictly active `STUDENT` accounts earn points; server-authoritative point calculation never trusts client-supplied points or user IDs):
@@ -108,13 +108,34 @@
     - Upgraded `AppLayout.tsx` notification bell/dropdown (`per_page: 5`, `staleTime: 60_000`, `refetchOnWindowFocus: false`, no polling, `99+` badge cap, `aria-haspopup="true"`, clickable mark-read + safe navigate, Mark All Read, Escape & outside-click dismissal, loading/empty/error+retry states).
     - Upgraded `NotificationsPage.tsx` with All/Unread toggle, backend-driven category filter `<select>`, pagination (`PER_PAGE = 10` with auto-clamp), read/unread badges, formatted category & `<time>` timestamp, clickable mark-read + safe navigate, individual & bulk read actions with inline error alerts, loading/empty/filtered-empty/error+retry states, and responsive layout.
   - **Final Integration & Security Audit (Step 4):** Confirmed exact JSON parity between `Notification.to_dict()` / paginated API and TypeScript types; confirmed all 8 backend notification `link_path` values (`/academic-resources`, `/bulletin`, `/complaints`, `/lost-found`, `/reputation`, `/resources`, `/rides`, `/services`) map to registered authenticated routes in `App.tsx`; confirmed `Notification(...)` is instantiated only inside `create_notifications_for_users()` with zero internal commits; confirmed cross-user `mark_notification_read` ownership (`404`), active-only filtering, and zero sensitive data leakage.
+  - Committed checkpoint: `1b59282 Complete Phase 16 - Notifications`.
+- **Phase 17 – Integration and Security Testing**
+  - **Production Secret Hardening (`config.py`, `__init__.py`):** Added `DEV_FALLBACK_SECRET_KEY`, `MIN_PRODUCTION_SECRET_LENGTH = 32`, and `validate_production_secrets()`, clearing defaults on `ProductionConfig` and rejecting missing, weak, or fallback `SECRET_KEY` / `JWT_SECRET_KEY` values in production without echoing secrets.
+  - **File-Serving Security Headers & Authorization:**
+    - Added global `@app.after_request` hook setting `X-Content-Type-Options: nosniff` (`setdefault`) across all responses.
+    - Added `Cache-Control: no-store` to complaint attachments (`complaints.py`), Lost & Found images (`lost_found.py`), Resource Exchange images (`resources.py`), and admin import templates/error workbooks (`admin_imports.py`), while preserving existing strict credential-report headers and Campus Map CSP headers.
+    - **Bulletin attachment authorization (`bulletins.py`):** `serve_bulletin_file()` now resolves the owning `Bulletin` via `NoticeDetail`/`EventDetail`, enforces `PUBLISHED` + `_can_user_view_bulletin()` for non-admin/non-author users (`403`), rejects missing/invalid filenames (`404`), and sets `Cache-Control: no-store` + `X-Content-Type-Options: nosniff`.
+    - **Lost & Found image authorization (`lost_found.py`):** `serve_item_image()` now resolves the owning `LostFoundItem` by sanitized filename, returns `404` when no DB record owns the file, preserves authenticated access for active items, and restricts `REMOVED` item images strictly to the original reporter or `ADMINISTRATOR` (`404` for other authenticated users).
+    - **Resource Exchange image authorization (`resources.py`):** `serve_resource_image()` now resolves the owning `ResourceListing` by sanitized filename, returns `404` for orphan images with no owning DB record, preserves authenticated access for active listing images, and restricts `REMOVED` listing images strictly to the listing owner or `ADMINISTRATOR` (`404` for other authenticated users); covered by regression tests in `test_resources.py`.
+  - **Hard-Deletion Protections & Row-Locking Symmetry:**
+    - **Resource Exchange (`resource_service.py`):** `delete_listing()` locks `ResourceListing` with `with_for_update()` and blocks hard deletion (`409 LISTING_IN_USE`) if any `ResourceRequest`, `ResourceReport`, `LENT_OUT` state, or `ContributionEvent` exists; `create_resource_request()` and `report_listing()` also lock `ResourceListing`.
+    - **Lost & Found (`lost_found_service.py`):** `delete_item()` locks `LostFoundItem` with `with_for_update()`, blocks hard deletion (`409 ITEM_IN_USE`) if any `LostFoundClaim`, `LostFoundMessage`, `DISPUTED` state, or `ContributionEvent` exists, and writes `LOST_FOUND_ITEM_DELETED` audit logs only on success; `submit_claim()` and `post_claim_message()` also lock `LostFoundItem`.
+  - **Resource Exchange Lifecycle & UI Guards (`resource_service.py`, `ResourceExchangePage.tsx`):**
+    - `update_listing()` locks `ResourceListing`, rejects changing `preference` if any request exists (`409 PREFERENCE_LOCKED`), rejects manual `LENT_OUT` (`400 INVALID_STATE`), blocks status changes while an `APPROVED` request exists (`409 LISTING_IN_USE`), blocks re-listing completed `EXCHANGE`/`GIVE_AWAY` listings as `AVAILABLE` (`409 LISTING_COMPLETED`), and deletes superseded images only after `db.session.commit()` (cleaning up newly uploaded images on rollback).
+    - `decide_resource_request()` matches `mark_request_returned` / `confirm_request_completion` lock order (`ResourceRequest` → `ResourceListing`).
+    - Updated `ResourceExchangePage.tsx` to display the owner availability toggle only for `AVAILABLE` and `UNAVAILABLE` listings (hiding it for `LENT_OUT` and `REMOVED`).
+  - **Input Validation & Read-Tracking Hardening:**
+    - **Campus Bulletin (`bulletin_service.py`, `bulletins.py`):** Added shared `_parse_notice_priority()` (strict `str` check, `422 VALIDATION_ERROR`), rejected non-object JSON payloads on `PATCH` (`422`), changed `_can_user_view_bulletin()` unknown-audience fallback to `False`, and restricted `mark_bulletin_read()` to `PUBLISHED`, unexpired (`expires_at > utcnow()`, UTC-normalized), and audience-authorized bulletins (`404`/`403`, idempotent, zero writes on rejection).
+    - **Admin User Management (`admin_user_service.py`, `admin_users.py`):** Added `_parse_strict_int()` / `_parse_optional_strict_int()` (rejecting booleans, floats, lists, dicts, non-ASCII digits, and values `< 1` with `422`), added `_require_json_object()` on `POST`/`PATCH`, hardened `list_users()` `department_id` query filtering with `.isascii() and .isdigit()`, and refactored `update_user_account()` to validate all inputs into local variables before mutating any ORM attributes.
+  - **Read-Only Cross-User Authorization (IDOR) Audit:** Audited **Complaints**, **Lost & Found**, **Academic Resources**, and **Service Booking** end-to-end across routes, services, file downloads, HOD department scoping, and active-user middleware; confirmed the Lost & Found removed-item image gap and also resolved the matching Resource Exchange removed-item image gap — both are fixed and regression-tested in this phase.
+  - **Integration & Regression Tests:** Added focused tests across `test_health.py`, `test_bulletins.py`, `test_complaints.py`, `test_resources.py`, `test_lost_found.py`, `test_admin_imports.py`, and `ResourceExchangePage.test.tsx`. Zero migrations, schema changes, seed modifications, or new dependencies.
 
 ---
 
 ## Pending Tasks
-- **Phase 16** — Documentation updated; awaiting review and Git commit checkpoint.
-- **Phase 13 (AI Campus Assistant)** — Intentionally postponed until after Phase 16; ready to plan next once Phase 16 is committed.
-- **Phase 17+** — Not started.
+- **Phase 17 – Integration and Security Testing** — Completed and documentation updated; commit and push first (keep `references/review-crops/` excluded).
+- **Phase 13 – AI Campus Assistant** — Teammate to complete after Phase 17 is committed and pushed.
+- **Phase 18 – Deployment and Documentation** — After Phase 13 is complete (not started).
 
 ## Additional Admin Enhancements (Completed)
 - **Safe Delete Department (`DELETE /api/v1/departments/<dept_id>`)**
@@ -246,6 +267,28 @@
 - `frontend/src/pages/NotificationsPage.tsx` (All/Unread toggle, backend category filter, pagination, clickable mark-read + navigate, responsive layout)
 - `frontend/src/pages/CampusMapPage.test.tsx` (updated mock path to `../services/notificationService`)
 
+## Files Modified (Phase 17)
+- `backend/app/__init__.py` (production secret loading/validation; global `X-Content-Type-Options: nosniff` hook)
+- `backend/app/config.py` (`DEV_FALLBACK_SECRET_KEY`, `MIN_PRODUCTION_SECRET_LENGTH`, `validate_production_secrets()`, cleared `ProductionConfig` defaults)
+- `backend/app/routes/admin_imports.py` (`Cache-Control: no-store` on template and error-workbook downloads)
+- `backend/app/routes/admin_users.py` (`_require_json_object()` on `POST`/`PATCH`; `.isascii()` guard on `department_id`)
+- `backend/app/routes/bulletins.py` (JSON-object validation on `PATCH`; `serve_bulletin_file()` authorization and security headers)
+- `backend/app/routes/complaints.py` (`Cache-Control: no-store` on `serve_complaint_file()`)
+- `backend/app/routes/lost_found.py` (`serve_item_image()` ownership/removed-item authorization, `404` on orphan/unauthorized removed images, `Cache-Control: no-store`)
+- `backend/app/routes/resources.py` (`serve_resource_image()` ownership/removed-listing authorization, `404` on orphan/unauthorized removed images, `Cache-Control: no-store`)
+- `backend/app/services/admin_user_service.py` (`_parse_strict_int()`, `_parse_optional_strict_int()`, atomic validate-before-mutate `update_user_account()`)
+- `backend/app/services/bulletin_service.py` (`_parse_notice_priority()`, fail-closed unknown audience fallback, hardened `mark_bulletin_read()`)
+- `backend/app/services/lost_found_service.py` (row locking, `409 ITEM_IN_USE` hard-delete guards, success-only deletion audit log)
+- `backend/app/services/resource_service.py` (row locking, `req -> listing` lock order, `PREFERENCE_LOCKED` / `INVALID_STATE` / `LISTING_IN_USE` / `LISTING_COMPLETED` guards, post-commit image cleanup)
+- `backend/tests/test_admin_imports.py` (header assertions and strict integer/payload validation tests)
+- `backend/tests/test_bulletins.py` (attachment authorization/headers, read-tracking, and priority-validation tests)
+- `backend/tests/test_complaints.py` (`nosniff` and `no-store` header assertions)
+- `backend/tests/test_health.py` (production secret validation tests)
+- `backend/tests/test_lost_found.py` (header assertions, hard-delete guards, row-lock checks, and image authorization tests)
+- `backend/tests/test_resources.py` (header assertions, hard-delete guards, lifecycle/preference locks, row-lock checks, and image authorization regression tests)
+- `frontend/src/pages/ResourceExchangePage.tsx` (availability toggle shown only for `AVAILABLE` / `UNAVAILABLE`)
+- `frontend/src/pages/ResourceExchangePage.test.tsx` (toggle visibility tests for `AVAILABLE`, `UNAVAILABLE`, `LENT_OUT`, and `REMOVED`)
+
 ## Database Changes
 - Applied Alembic migration `e696c8a1009f` (down_revision `112d33e47bfb`) to MySQL `campussync_db`: added `academic_resources` and `academic_resource_reports` (31 tables total).
 - Applied Alembic migration `f960e3ec2b85` (down_revision `e696c8a1009f`) to MySQL `campussync_db`: added `campus_buildings`, `campus_floors`, and `campus_rooms` (**34 tables total**).
@@ -277,6 +320,13 @@
   - Frontend Vitest sequential (`npx vitest run --no-file-parallelism`): **52/52 passed** across 20 test files (138.60s; 0 failed, 0 skipped), including `AppLayout.test.tsx` (7) and `NotificationsPage.test.tsx` (5).
   - TypeScript check & Production Build (`npm run build` → `tsc -b && vite build`): **Passed** (17.77s; `1785` modules transformed; `dist/assets/index-D7z8-DCV.js` 865.09 kB / gzip 221.57 kB, pre-existing Vite chunk-size advisory only).
   - Database schema unchanged: no new migrations or seed changes (`c4a7e29b1d05`, 39 tables).
+- **Phase 17 verified results:**
+  - Backend Pytest (`python -m pytest -q`): **86/86 passed** (84.51s; 0 failed, 0 errors, 0 skipped), including focused Resource Exchange suite **9/9 passed** (9.91s) and Lost & Found suite **5/5 passed** (14.94s).
+  - Frontend Vitest sequential (full suite, prior to backend-only `lost_found.py` edit; no frontend changes since): **53/53 passed** across **20/20 test files**.
+  - Affected Frontend Test (`npx vitest run src/pages/ResourceExchangePage.test.tsx`): **4/4 passed** (10.27s).
+  - TypeScript check & Production Build (`npm run build` → `tsc -b && vite build`): **Passed** (12.62s; `1785` modules transformed; `dist/assets/index-ClMs8YP9.js` 865.12 kB / gzip 221.58 kB, pre-existing Vite chunk-size advisory only).
+  - Formatting (`git diff --check`): **Clean** (exit code `0`).
+  - Database schema unchanged: no new migrations, schema changes, seed changes, or live DB modifications (`c4a7e29b1d05`, 39 tables).
 
 ## Known Limitations (Phase 15)
 - `academic_resources.download_count` is a cumulative counter (no per-download timestamp table); `all_time_downloads` carries `downloads_scope: "ALL_TIME"`.
@@ -297,9 +347,15 @@
 - Pre-existing Vite chunk-size advisory (`>500 kB` minified JS bundle) and Node `ExperimentalWarning: localStorage` / React Router v7 future-flag warnings remain unchanged.
 - Live browser E2E testing of the notification bell against a running MySQL-backed server was not re-executed in this step; integration parity was verified via automated tests, route-map audits, and type/API inspection.
 
+## Known Limitations (Phase 17)
+- Several routes outside the Phase 17 scope (`complaints.py`, `lost_found.py`, `academic_resources.py`, `services.py`) still use `request.get_json(silent=True) or {}` without `isinstance(..., dict)`; `lost_found.py` `GET /?reporter_id=` still uses `reporter_raw.isdigit()` without `.isascii()`; `admin_user_service.py` `update_user_account()` still uses `bool(payload["is_active"])`.
+- Negative authorization test coverage can be expanded further in `test_complaints.py`, `test_lost_found.py`, `test_academic_resources.py`, and `test_service_booking.py` (documented in the read-only IDOR audit).
+- Deployment is **not** started or complete.
+
 ## Decisions Confirmed by User
 - Phase 11 decisions: Support PDF, JPG/JPEG, PNG, DOCX, PPTX, TXT (max 10 MB, content-validated); all authenticated roles can upload; uploaders edit/remove own files and Admins moderate all; Student dashboard counts active resources in the student's department.
 - Phase 12 decisions: Static illustrated 2D COET campus map (no GPS/3D/paid APIs); Central Library / COET Library on Administrative Block First Floor (no separate library building); `College Faculty Parking` (`landmark-faculty-parking`); 3 outdoor `Lab` blocks remain overview-only landmarks; EEE Basement 1 combined lab polygon searchable by either name; Mechanical 1F three stacked `Seminar Hall` polygons; ECE GF dual `Faculty Room` labels; source spellings preserved (`Meterology Lab`, `CAD/CM Lab`, `NOS Lab`, `CG Lab`, `Office`, `Administrative Office`); final Administrative Block GF layout with exterior `Print Shop` & `TBI`, `ASAP` above `Sports Room` (door-swing arcs removed), and `Union Room` in SE corner; Admin UI uses Deactivate / Reactivate only (no hard-delete, overview SVG replacement excluded from Step 6C).
 - Phase 14 decisions: Student-only points (non-students receive HTTP `200` with `eligible: false` on `/me/*`); 7 rules and 9 badges with exact approved point values and thresholds; symmetric 30-day Resource Exchange cooldown across all types and both directions (revoked excluded, reinstated keeps original timestamp); self-pair rule enforced in service layer (MySQL 8.0 Error 3823 fix); append-only badge history (`user_badge_id` nullable `ON DELETE SET NULL`); strict `422` validation for non-object JSON, non-string fields, `summary > 255`, and `note > 500`; `actor_user_id` stripped from student badge history; **no leaderboard, rankings, or competitive comparison feature**; Phase 13 postponed until after Phase 16.
 - Phase 15 decisions: Administrator-only analytics APIs and UI (`/admin/analytics`); dependency-free React SVG/CSS chart components (no Recharts or added npm packages); no new DB tables or migrations; strict zero-PII and aggregate-only reputation metrics (no leaderboards or rankings); fixed `dashboard.py` `department_stats` to exclude inactive students and faculty; explicit `Current` / `Selected Period` / `All-time` metric scope labeling.
 - Phase 16 decisions: Zero new DB tables, migrations, or npm packages; no leaderboard introduced; strict same-origin relative `link_path` validation on both backend and frontend; no aggressive polling (React Query `staleTime` + `refetchOnWindowFocus: false`); Ride Sharing `COMPLETED`, `CANCELLED`, and `REMOVED` enforced as terminal states (`409 INVALID_STATE` for both users and Admins); original bulletin author receives notification when an Admin publishes their draft while the publishing Admin is excluded.
+- Phase 17 decisions: Zero new DB tables, migrations, seed edits, or npm packages; explicit strong `SECRET_KEY` and `JWT_SECRET_KEY` required in production; global `X-Content-Type-Options: nosniff` + targeted `Cache-Control: no-store` headers; strict ownership/audience authorization for bulletin attachments, Lost & Found images, and Resource Exchange images (`404` for orphan or unauthorized removed-item images); hard deletion blocked when historical workflow/contribution records exist in Resource Exchange and Lost & Found; remaining sequence: commit/push Phase 17 first, teammate completes Phase 13 – AI Campus Assistant, then Phase 18 – Deployment and Documentation; `references/review-crops/` kept untracked and excluded.

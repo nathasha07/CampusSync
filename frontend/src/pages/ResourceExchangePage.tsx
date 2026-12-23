@@ -451,7 +451,7 @@ export function ResourceExchangePage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    {item.status !== "REMOVED" && (
+                    {(item.status === "AVAILABLE" || item.status === "UNAVAILABLE") && (
                       <button
                         type="button"
                         onClick={() =>

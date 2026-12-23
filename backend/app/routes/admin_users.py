@@ -10,8 +10,22 @@ from app.services.admin_user_service import (
     search_users,
     update_user_account,
 )
+from app.utils.errors import APIError
 
 admin_users_bp = Blueprint("admin_users", __name__)
+
+
+def _require_json_object() -> dict:
+    payload = request.get_json(silent=True)
+    if payload is None:
+        return {}
+    if not isinstance(payload, dict):
+        raise APIError(
+            "Request body must be a JSON object.",
+            status_code=422,
+            code="VALIDATION_ERROR",
+        )
+    return payload
 
 
 @admin_users_bp.get("/")
@@ -19,7 +33,11 @@ admin_users_bp = Blueprint("admin_users", __name__)
 def list_users():
     """Search, filter, and paginate campus user accounts."""
     dept_raw = request.args.get("department_id")
-    dept_id = int(dept_raw) if dept_raw and dept_raw.isdigit() else None
+    dept_id = (
+        int(dept_raw)
+        if dept_raw and dept_raw.isascii() and dept_raw.isdigit()
+        else None
+    )
     result = search_users(
         q=request.args.get("q", ""),
         role=request.args.get("role", ""),
@@ -35,7 +53,7 @@ def list_users():
 @require_roles(SystemRole.ADMINISTRATOR)
 def create_user():
     """Create a single user account and return a one-time credential report token."""
-    payload = request.get_json(silent=True) or {}
+    payload = _require_json_object()
     user, report_token = create_single_user(payload, g.current_user.id)
     return (
         jsonify(
@@ -55,7 +73,7 @@ def create_user():
 @require_roles(SystemRole.ADMINISTRATOR)
 def patch_user(user_id: int):
     """Update user status, profile, department, designation, or role."""
-    payload = request.get_json(silent=True) or {}
+    payload = _require_json_object()
     user = update_user_account(user_id, payload, g.current_user.id)
     return jsonify({"success": True, "data": {"user": user.to_dict()}}), 200
 

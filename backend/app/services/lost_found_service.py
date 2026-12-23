@@ -16,6 +16,7 @@ from app.models.lost_found import (
     LostFoundMessage,
     LostFoundType,
 )
+from app.models.reputation import ContributionEvent
 from app.models.user import SystemRole, User
 from app.services.notification_service import create_notifications_for_users
 from app.services.reputation_service import award_automated_contribution
@@ -134,14 +135,66 @@ def create_item(reporter: User, data: dict, image_file: FileStorage | None = Non
 
 
 def delete_item(item_id: int, actor: User) -> None:
-    """Delete a report (owner or administrator)."""
-    item = db.session.get(LostFoundItem, item_id)
+    """Delete a report (owner or administrator) only if no history exists."""
+    item = LostFoundItem.query.filter_by(id=item_id).with_for_update().first()
     if item is None:
         raise APIError("Item report not found.", status_code=404, code="NOT_FOUND")
     if item.reporter_id != actor.id and actor.role != SystemRole.ADMINISTRATOR:
         raise APIError("You do not have permission to delete this report.", status_code=403, code="FORBIDDEN")
 
+    claim_ids = [
+        cid
+        for (cid,) in db.session.query(LostFoundClaim.id)
+        .filter(LostFoundClaim.item_id == item.id)
+        .all()
+    ]
+    claims_count = len(claim_ids)
+    messages_count = (
+        LostFoundMessage.query.filter(LostFoundMessage.claim_id.in_(claim_ids)).count()
+        if claim_ids
+        else 0
+    )
+    contribution_count = (
+        ContributionEvent.query.filter(
+            ContributionEvent.source_entity_type == "lost_found_claim",
+            ContributionEvent.source_entity_id.in_(claim_ids),
+        ).count()
+        if claim_ids
+        else 0
+    )
+
+    blockers: list[str] = []
+    details: dict[str, int] = {}
+    if claims_count:
+        blockers.append(f"{claims_count} claim(s)")
+        details["claims"] = claims_count
+    if messages_count:
+        blockers.append(f"{messages_count} message(s)")
+        details["messages"] = messages_count
+    if item.status == LostFoundItemStatus.DISPUTED:
+        blockers.append("an active dispute (DISPUTED)")
+        details["disputed_item"] = 1
+    if contribution_count:
+        blockers.append(f"{contribution_count} historical contribution event(s)")
+        details["contribution_events"] = contribution_count
+
+    if blockers:
+        raise APIError(
+            "Cannot permanently delete this item because it has: "
+            + ", ".join(blockers)
+            + ". Use dispute resolution or soft-removal (status REMOVED) instead.",
+            status_code=409,
+            code="ITEM_IN_USE",
+            details=details,
+        )
+
     old_img = item.image_filename
+    record_audit_log(
+        action="LOST_FOUND_ITEM_DELETED",
+        actor_user_id=actor.id,
+        entity_type="lost_found_item",
+        entity_id=item.id,
+    )
     db.session.delete(item)
     db.session.commit()
     delete_uploaded_file("lost_found", old_img)
@@ -149,7 +202,7 @@ def delete_item(item_id: int, actor: User) -> None:
 
 def submit_claim(item_id: int, claimant: User, verification_answer: str) -> LostFoundClaim:
     """Submit an ownership/finder claim with verification details."""
-    item = db.session.get(LostFoundItem, item_id)
+    item = LostFoundItem.query.filter_by(id=item_id).with_for_update().first()
     if item is None or item.status == LostFoundItemStatus.REMOVED:
         raise APIError("Item report not found.", status_code=404, code="NOT_FOUND")
 
@@ -432,6 +485,10 @@ def post_claim_message(claim_id: int, actor: User, body: str) -> LostFoundMessag
     claim = db.session.get(LostFoundClaim, claim_id)
     if claim is None:
         raise APIError("Claim not found.", status_code=404, code="NOT_FOUND")
+    # Lock parent item first to serialize against concurrent delete_item().
+    item = LostFoundItem.query.filter_by(id=claim.item_id).with_for_update().first()
+    if item is None:
+        raise APIError("Item report not found.", status_code=404, code="NOT_FOUND")
     _assert_claim_participant(claim, actor)
 
     cleaned = (body or "").strip()
