@@ -5,6 +5,7 @@ import {
   Activity,
   AlertCircle,
   Award,
+  BarChart3,
   Bell,
   BookOpen,
   Building2,
@@ -192,6 +193,14 @@ export function AppLayout({ title, children }: AppLayoutProps) {
               >
                 <MapIcon className="w-4 h-4" />
                 Campus Map Admin
+              </NavLink>
+              <NavLink
+                to="/admin/analytics"
+                className={navClass}
+                onClick={() => setSidebarOpen(false)}
+              >
+                <BarChart3 className="w-4 h-4" />
+                Analytics
               </NavLink>
               <NavLink
                 to="/admin/reputation"

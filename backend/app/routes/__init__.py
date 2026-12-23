@@ -5,6 +5,7 @@ from flask import Flask
 from app.routes.academic_resources import academic_resources_bp
 from app.routes.admin_imports import admin_imports_bp
 from app.routes.admin_users import admin_users_bp
+from app.routes.analytics import analytics_bp
 from app.routes.auth import auth_bp
 from app.routes.bulletins import bulletins_bp
 from app.routes.campus_map import campus_map_bp
@@ -37,6 +38,7 @@ def register_blueprints(app: Flask) -> None:
     app.register_blueprint(academic_resources_bp, url_prefix="/api/v1/academic-resources")
     app.register_blueprint(campus_map_bp, url_prefix="/api/v1/campus-map")
     app.register_blueprint(reputation_bp, url_prefix="/api/v1/reputation")
+    app.register_blueprint(analytics_bp, url_prefix="/api/v1/analytics")
     app.register_blueprint(notifications_bp, url_prefix="/api/v1/notifications")
     app.register_blueprint(admin_users_bp, url_prefix="/api/v1/admin/users")
     app.register_blueprint(admin_imports_bp, url_prefix="/api/v1/admin/imports")

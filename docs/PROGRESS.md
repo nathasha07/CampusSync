@@ -1,7 +1,7 @@
 # CampusSync – Project Progress Tracker
 
 ## Current Phase
-**Phase 14 – Reputation and Contributions** (Completed — awaiting review and commit checkpoint; Phase 13 postponed until after Phase 16)
+**Phase 15 – Analytics** (Completed — awaiting review and commit checkpoint; Phase 13 postponed until after Phase 16)
 
 ---
 
@@ -83,18 +83,32 @@
   - **Resource Exchange Preference-Specific Confirmation UI (Follow-Up Fix):** Exposed `listing_preference` in `ResourceRequest.to_dict()` (safely returning `null` if detached), added `"COMPLETED"` status and `completeResourceRequest()` client helper, and updated `ResourceExchangePage.tsx` to display preference/removed badges and exact role-appropriate actions: `LEND` → **Mark Returned**, `EXCHANGE` → **Confirm Exchange** (with dual-confirmation waiting states), `GIVE_AWAY` → **Confirm Receipt** (recipient-only), and safe handling for removed or `null`-preference listings.
   - **Notifications & Audit Logging:** Emits `REPUTATION`-category in-app notifications linking to `/reputation` and records audit log entries (including `REPUTATION_EVENT_AWARDED`, `RESOURCE_REQUEST_RETURNED`, `RESOURCE_REQUEST_COMPLETED`, and `LOST_FOUND_CLAIM_RESOLVED`).
   - **No Leaderboard / Ranking Feature:** Explicitly confirmed that **no leaderboard, ranking, top-student list, or competitive comparison feature exists** anywhere in the backend APIs, services, database schema, or frontend UI (verified via route `404` test and codebase audit).
+  - Committed checkpoint: `6318dbe Complete Phase 14 - Reputation and Contributions`.
+  - E2E test data safely cleaned up via supported Admin APIs (events `#1`/`#2` revoked, listing `#1` soft-removed, request `#1` preserved `RETURNED`, test users `#2`/`#3` and dept `TEST` `#2` deactivated, temporary `.xlsx` credential files deleted; `.sql` backups preserved).
+- **Phase 15 – Analytics**
+  - **Backend Analytics Service & APIs (Step 2):** Created `analytics_service.py` and `routes/analytics.py` mounted at `/api/v1/analytics` with **5 strictly Administrator-only endpoints** (`401` unauthenticated, `403` for `STUDENT`/`LECTURER`/`HOD`, zero new DB tables or migrations; Alembic head remains `c4a7e29b1d05`, 39 tables):
+    - `GET /api/v1/analytics/overview` — active user/department counts, live operational queues, academic resource uploads (`uploads_in_range`, `active_uploads`, `all_time_downloads` with `downloads_scope: "ALL_TIME"`), notification read rate, and observed daily `activity_trends` across 8 modules.
+    - `GET /api/v1/analytics/departments` *(optional `include_inactive=true`)* — active-only student/faculty counts, active HOD presence, complaints, service requests, and academic uploads per department.
+    - `GET /api/v1/analytics/complaints` — category/status/department breakdowns (including `UNASSIGNED`), reopened count, resolution rate, average resolution hours, and daily trends.
+    - `GET /api/v1/analytics/services` — status breakdown, approval/rejection/cancellation rates, average decision turnaround, active/inactive catalogue counts, top 15 requested services, category/department demand, and daily trends.
+    - `GET /api/v1/analytics/modules` — Resource Exchange, Academic Resources, Lost & Found, Ride Sharing, Campus Bulletin, Notifications, and **aggregate-only Reputation** (zero individual student rankings or leaderboard).
+  - **Validation, Privacy & Dashboard Consistency:** Enforced strict `YYYY-MM-DD` half-open `[date_from, date_to + 1 day)` UTC filtering (`422` for invalid or reversed ranges), SQLite/MySQL 8.0 portable SQLAlchemy aggregations (zero N+1 queries), zero PII exposure (no emails, phones, student/faculty IDs, complaint descriptions, verification answers, raw audit details, or IPs), and fixed `dashboard.py` Admin `department_stats` so `student_counts`/`faculty_counts` exclude inactive users.
+  - **Frontend Analytics Dashboard & Custom Charts (Step 3):** Created `types/analytics.ts`, `services/analyticsService.ts`, dependency-free accessible React SVG/CSS chart primitives (`AnalyticsCharts.tsx`: `ScopeBadge`, `AnalyticsKpiCard`, `HorizontalBarChart`, `GroupedBarChart`, `StackedBarChart`, `DonutChart`, `TrendLineChart`; zero new npm dependencies, zero `dangerouslySetInnerHTML`), and `AdminAnalyticsPage.tsx` (`/admin/analytics`, protected with `allowedRoles={["ADMINISTRATOR"]}`, added under `Administration` in `AppLayout.tsx`). Features React Query caching (`staleTime: 60_000`), date presets (`Last 7 days`, `Last 30 days`, `Last 90 days`, `All time`), custom range validation, `Refresh` button, light/dark themes, explicit **`Current` / `Selected Period` / `All-time`** scope badges, empty/zero-value/loading/error/retry states, and zero leaderboard/rankings.
+  - **Independent Backend Review (Step 2.5):** Verdict **`PASS WITH WARNINGS`** — zero Critical or High findings; known non-blocking limitations documented below.
 
 ---
 
 ## Pending Tasks
-- **Phase 14** — Documentation updated; awaiting review and Git commit checkpoint (temporary E2E `TEST` department and test student accounts remain in local MySQL pending cleanup approval).
+- **Phase 15** — Documentation updated; awaiting review and Git commit checkpoint. (Also includes uncommitted post-Phase 14 polish in `AdminReputationPage.tsx` defaulting the status filter to `AWARDED`.)
 - **Phase 13** — Intentionally postponed until after Phase 16.
-- **Phase 15+** — Not started.
+- **Phase 16+** — Not started.
 
 ## Additional Admin Enhancements (Completed)
 - **Safe Delete Department (`DELETE /api/v1/departments/<dept_id>`)**
   - Administrator-only permanent deletion strictly for **inactive** departments with zero linked records across all 6 tables (`student_profiles`, `faculty_profiles` including HOD count, `academic_resources`, `service_requests`, `bulletins`, `complaints`).
   - Frontend confirmation dialog in `DepartmentsPage.tsx` (Activate/Deactivate preserved untouched) with backend & frontend tests (`DepartmentsPage.test.tsx`, `test_safe_department_deletion_rules`).
+- **Admin Reputation Default Filter (`AdminReputationPage.tsx`)**
+  - Defaulted ledger status filter to `AWARDED` (hiding revoked records on initial load while keeping `All Statuses` and `Revoked` options intact); `Reset Filters` restores `AWARDED`. Covered in `AdminReputationPage.test.tsx`.
 
 ---
 
@@ -180,6 +194,23 @@
 - `frontend/src/pages/AcademicResourcesPage.tsx`, `frontend/src/pages/AcademicResourcesPage.test.tsx`, `frontend/src/services/academicResourceService.ts`, and `frontend/src/types/academicResource.ts` (verification pills and Admin `Verify` modal)
 - `frontend/src/types/resource.ts`, `frontend/src/services/resourceService.ts`, `frontend/src/pages/ResourceExchangePage.tsx`, and `frontend/src/pages/ResourceExchangePage.test.tsx` (preference-specific confirmation UI and tests)
 
+## Files Created (Phase 15)
+- `backend/app/services/analytics_service.py`
+- `backend/app/routes/analytics.py`
+- `backend/tests/test_analytics.py`
+- `frontend/src/types/analytics.ts`
+- `frontend/src/services/analyticsService.ts`
+- `frontend/src/components/analytics/AnalyticsCharts.tsx`
+- `frontend/src/pages/admin/AdminAnalyticsPage.tsx`
+- `frontend/src/pages/admin/AdminAnalyticsPage.test.tsx`
+
+## Files Modified (Phase 15 & Uncommitted Admin Polish)
+- `backend/app/routes/__init__.py` (mounted `analytics_bp` at `/api/v1/analytics`)
+- `backend/app/routes/dashboard.py` (fixed Admin `department_stats` to exclude inactive students/faculty)
+- `frontend/src/App.tsx` (registered Admin-only `/admin/analytics` route)
+- `frontend/src/layouts/AppLayout.tsx` (added `Analytics` link under `Administration`)
+- `frontend/src/pages/admin/AdminReputationPage.tsx` and `frontend/src/pages/admin/AdminReputationPage.test.tsx` (defaulted status filter to `AWARDED` and `Reset Filters` restores `AWARDED`)
+
 ## Database Changes
 - Applied Alembic migration `e696c8a1009f` (down_revision `112d33e47bfb`) to MySQL `campussync_db`: added `academic_resources` and `academic_resource_reports` (31 tables total).
 - Applied Alembic migration `f960e3ec2b85` (down_revision `e696c8a1009f`) to MySQL `campussync_db`: added `campus_buildings`, `campus_floors`, and `campus_rooms` (**34 tables total**).
@@ -200,8 +231,27 @@
   - TypeScript check (`npx tsc --noEmit`): **Passed** (0 errors).
   - Frontend Production Build (`npm run build`): **Passed** (`tsc -b && vite build`, 9.37s; `dist/assets/index-oojAqPGX.js` 815.71 kB, pre-existing Vite chunk-size advisory only).
   - Live E2E `LEND` verification: Confirmed Student 1 received `+10` (`RESOURCE_LEND_OWNER`), Student 2 received `+5` (`RESOURCE_LEND_BORROWER`), `pair_key='2:3'`, 2 `REPUTATION` notifications, and `REPUTATION_EVENT_AWARDED` / `RESOURCE_REQUEST_RETURNED` audit logs.
+- **Phase 15 verified results (including `AdminReputationPage` default filter update):**
+  - Backend Pytest (`python -m pytest -q`): **59/59 passed** (89.39s; 0 failed, 0 errors, 0 skipped).
+  - Frontend Vitest sequential (`npx vitest run --no-file-parallelism`): **40/40 passed** across 18 test files (122.43s; 0 failed, 0 skipped).
+  - TypeScript check (`npx tsc --noEmit`): **Passed** (0 errors).
+  - Frontend Production Build (`npm run build`): **Passed** (`tsc -b && vite build`, 15.60s; `1783` modules transformed; `dist/assets/index-BcsxPXT8.js` 855.51 kB, pre-existing Vite chunk-size advisory only).
+  - Live MySQL 8.0 read-only smoke test: Verified all 5 `/api/v1/analytics/*` endpoints and `dashboard/summary` returned HTTP `200` with exact live counts; `flask db heads` = `c4a7e29b1d05 (head)`; `flask db check` = `No new upgrade operations detected.`
+
+## Known Limitations (Phase 15)
+- `academic_resources.download_count` is a cumulative counter (no per-download timestamp table); `all_time_downloads` carries `downloads_scope: "ALL_TIME"`.
+- `academic_resources.total_storage_bytes` is also unfiltered (all-time, includes soft-removed files) without a `storage_scope` key in the JSON response (labeled **`All-time`** in the UI).
+- `academic_resources.verification_rate_pct` divides `verified_count` (all uploads in range, including removed) by `total_uploads` (`active + removed`), whereas `unverified_active_count` counts active uploads only.
+- `ride_sharing.seat_utilization_pct` excludes `CANCELLED`/`REMOVED` rides, whereas `verified_routes_pct` includes all rides in the selected period.
+- `bulletins.recorded_reads` and `unique_readers` filter by `BulletinRead.read_at`, while post counts filter by `Bulletin.created_at`.
+- `departments.totals.complaints` excludes unassigned complaints and hidden inactive departments (labeled explicitly in UI).
+- Average turnaround calculations (`_avg_hours`) fetch matching timestamp pairs into Python for SQLite/MySQL portability; fine at campus scale but worth optimizing in SQL for very large (100k+) notification tables.
+- `include_inactive` silently coerces non-`"true"` values to `false` (consistent with existing endpoints); `trends` / `activity_trends` return observed dates only with no multi-year cap (no fabricated zeros).
+- No Google Forms click tracking, Campus Map view tracking, or session-duration tracking exists without new tables.
+- Parallel Vitest execution can occasionally hit RTL's default `1000ms` timeout in `AdminCampusMapPage.test.tsx` (`findByText("ASAP")`) under heavy Windows CPU load; sequential execution passes `18/18` (`40/40`).
 
 ## Decisions Confirmed by User
 - Phase 11 decisions: Support PDF, JPG/JPEG, PNG, DOCX, PPTX, TXT (max 10 MB, content-validated); all authenticated roles can upload; uploaders edit/remove own files and Admins moderate all; Student dashboard counts active resources in the student's department.
 - Phase 12 decisions: Static illustrated 2D COET campus map (no GPS/3D/paid APIs); Central Library / COET Library on Administrative Block First Floor (no separate library building); `College Faculty Parking` (`landmark-faculty-parking`); 3 outdoor `Lab` blocks remain overview-only landmarks; EEE Basement 1 combined lab polygon searchable by either name; Mechanical 1F three stacked `Seminar Hall` polygons; ECE GF dual `Faculty Room` labels; source spellings preserved (`Meterology Lab`, `CAD/CM Lab`, `NOS Lab`, `CG Lab`, `Office`, `Administrative Office`); final Administrative Block GF layout with exterior `Print Shop` & `TBI`, `ASAP` above `Sports Room` (door-swing arcs removed), and `Union Room` in SE corner; Admin UI uses Deactivate / Reactivate only (no hard-delete, overview SVG replacement excluded from Step 6C).
 - Phase 14 decisions: Student-only points (non-students receive HTTP `200` with `eligible: false` on `/me/*`); 7 rules and 9 badges with exact approved point values and thresholds; symmetric 30-day Resource Exchange cooldown across all types and both directions (revoked excluded, reinstated keeps original timestamp); self-pair rule enforced in service layer (MySQL 8.0 Error 3823 fix); append-only badge history (`user_badge_id` nullable `ON DELETE SET NULL`); strict `422` validation for non-object JSON, non-string fields, `summary > 255`, and `note > 500`; `actor_user_id` stripped from student badge history; **no leaderboard, rankings, or competitive comparison feature**; Phase 13 postponed until after Phase 16.
+- Phase 15 decisions: Administrator-only analytics APIs and UI (`/admin/analytics`); dependency-free React SVG/CSS chart components (no Recharts or added npm packages); no new DB tables or migrations; strict zero-PII and aggregate-only reputation metrics (no leaderboards or rankings); fixed `dashboard.py` `department_stats` to exclude inactive students and faculty; explicit `Current` / `Selected Period` / `All-time` metric scope labeling.

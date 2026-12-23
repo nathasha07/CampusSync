@@ -52,11 +52,15 @@ def _build_admin_summary() -> dict:
 
     student_counts = dict(
         db.session.query(StudentProfile.department_id, func.count(StudentProfile.id))
+        .join(User, StudentProfile.user_id == User.id)
+        .filter(User.is_active.is_(True), User.role == SystemRole.STUDENT)
         .group_by(StudentProfile.department_id)
         .all()
     )
     faculty_counts = dict(
         db.session.query(FacultyProfile.department_id, func.count(FacultyProfile.id))
+        .join(User, FacultyProfile.user_id == User.id)
+        .filter(User.is_active.is_(True), User.role == SystemRole.FACULTY)
         .group_by(FacultyProfile.department_id)
         .all()
     )
